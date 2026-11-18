@@ -711,3 +711,16 @@ and 3.13, `docs`, `package` and `rl-smoke`.
   the trusted publisher, the `pypi` environment and its own approval.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+**v0.2 merged.** With Samarth's approval, PR #2 was merged into `main` as merge
+commit `6cba4e5` (head `5fbf3d6`, green on all five jobs). CI on `6cba4e5`
+passed all five jobs. No tag was pushed, so `release.yml` did not run; nothing
+is on PyPI and there is no GitHub release.
+
+- Done: v0.2 is on `main` with green CI.
+- Next, all Samarth's: the PyPI trusted publisher for `grapevine-mas` and the
+  `pypi` environment, private vulnerability reporting, docs hosting, the
+  release date in `CHANGELOG.md`; then, with separate approval, the `v0.2.0`
+  tag, which publishes.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.

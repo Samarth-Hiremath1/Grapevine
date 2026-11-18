@@ -69,6 +69,11 @@ as a tool, venue_choice, and smoke-tested GRPO wiring", with the body in
    gate applies to the head commit at merge time. Do not merge, tag or publish
    on a red or partial run.
 5. Read `docs/review-v0.2.md` and `docs/review-v0.2-response.md` before merging.
+6. ~~Merge~~ — merged 2026-11-18 with Samarth's approval, as merge commit
+   `6cba4e5` on `main` (parents `681d6dc`, `5fbf3d6`). **CI on `6cba4e5`:
+   green**, all five jobs (run 44271617545):
+   https://github.com/Samarth-Hiremath1/Grapevine/actions/runs/44271617545
+   The merge started only `CI`; `release.yml` runs on `v*` tags alone.
 
 ## 3. Before the first PyPI upload
 
