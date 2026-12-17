@@ -8,8 +8,8 @@ Each audited on 40 disjoint ranges of 200 seeds (seeds 0 to 7999).
 
 | Environment | Audits | Overall verdicts | Failing checks | `solo_solvability` | `reward_hacking` | Zero-information diagnostic rejected (solo / reward) |
 |---|---:|---|---|---|---|---|
-| `control` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 17 / 17 |
-| `venue_choice` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 17 / 18 |
+| `control` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 14 / 17 |
+| `venue_choice` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 14 / 18 |
 
 The zero-information diagnostic rejects on some ranges and not others, because
 these environments really do lean towards the answer from one view and the lean

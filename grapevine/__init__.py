@@ -23,6 +23,7 @@ Subpackages:
 
 * :mod:`grapevine.protocol` -- the environment protocol you implement.
 * :mod:`grapevine.audit` -- the validity battery and the Validity Card.
+* :mod:`grapevine.matched` -- check matched variants of your own data.
 * :mod:`grapevine.envs` -- bundled environments and the registry.
 * :mod:`grapevine.rollout` -- the async multi-agent engine and provider clients.
 * :mod:`grapevine.rewards` -- verifiable reward and transcript signals.
@@ -40,6 +41,7 @@ from grapevine.envs import (
 from grapevine.envs.base import Env, Task
 from grapevine.envs.hidden_profile_v2 import HiddenProfileV2, HiddenProfileV2Config
 from grapevine.envs.venue_choice import VenueChoice
+from grapevine.matched import MatchedInputResult, MatchedVariant, check_matched_inputs
 from grapevine.protocol import (
     AgentView,
     Condition,
@@ -73,6 +75,10 @@ __all__ = [
     "ValidityCard",
     "audit",
     "check_ids",
+    # Matched variants: one role, identical input, different answers.
+    "MatchedInputResult",
+    "MatchedVariant",
+    "check_matched_inputs",
     # The registry and the bundled environment.
     "DEFAULT_ENVIRONMENT",
     "HiddenProfileV2",

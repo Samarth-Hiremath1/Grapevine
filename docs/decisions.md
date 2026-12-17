@@ -512,3 +512,27 @@ metric's precision and recall as hand labels made by one person. The local
 transcript of the session that made them shows the assistant model labelling
 them, with no person involved. Every description is corrected and the original
 wording quoted; the file is kept as committed (`docs/audit_surfacing_labels.md`).
+
+## Make the learned probe descriptive, and stop reading equivalence into tests
+
+*2026-12-17.* The learned single-view probe scored every agent's view of a
+held-out task as a separate Bernoulli trial, so 100 held-out tasks counted as
+300 independent trials, with fractional tie credit inside a Wilson interval and
+a binomial test. The views of one task share it. The probe now scores each
+held-out task once, as the mean tie-credited score over its views, with a seeded
+task-bootstrap interval conditional on the fitted probe, and runs no test; it
+is no longer one of the probes the zero-information diagnostic counts. On
+`venue_choice` at 200 tasks the estimate is unchanged at 32.4% and the interval
+moves from [27.3%, 37.8%] to [29.4%, 35.5%]
+(`environments/venue_choice/validity_card.json`). Over the 40 calibration ranges
+the diagnostic now rejects on 14 rather than 17 for each clean environment;
+every verdict and every detection rate is unchanged
+(`studies/battery_calibration/results.json`). The earlier entry above that
+quotes 17 is left as written: it records what the v0.2 battery measured.
+
+`reward_hacking` stopped calling a policy "indistinguishable from pooling"
+when a two-proportion test was not significant: on one task a lucky guess made
+every clean audit fail, and an unshaped reward of weight 2 failed because its
+mean exceeded unscaled accuracy. It now tests the reward contract directly on
+correct, wrong, empty, missing and recited responses, and compares teams with
+pooling paired by task, descriptively.

@@ -16,7 +16,7 @@ gate. A warning does not fail the command: a limitation that is reported and
 understood is not the same as an environment that does not measure what it
 claims.
 
-## Why these thirteen
+## Why these fourteen
 
 Each check exists because of a specific mistake, and all but one because of a
 mistake in this repository. Every `CheckResult` carries the `docs/audit.md`
@@ -33,10 +33,11 @@ has ever got wrong.
 | `minimality` | A unit the environment calls required is not load-bearing | G5 |
 | `diversity` | Every seed is the same puzzle rearranged | L2 |
 | `balance` | Gold position is skewed, or one agent is systematically better informed | G3, L8, L9 |
-| `objective` | A condition's prompts never state the question or the scoring rule | I1, L1 |
-| `condition_diff` | Two arms differ in framing beyond the manipulation under test | L4, P6 |
+| `objective` | On any audited task, a declared prompt (or a `grapevine.rl` opening or decision prompt) omits the question or the scoring rule, is empty, or a declared condition is missing | I1, L1, **A3** |
+| `answer_disclosure` | On any audited task, an opening input has a line keying the gold option as the answer (`Correct answer: X`, `answer = X`, ...). Declared conditions and the real `grapevine.rl` builders are read; paraphrase is not detected | **A3** |
+| `condition_diff` | On any audited task, two arms differ in framing beyond the manipulation under test | L4, P6, **A3** |
 | `scorer_fuzz` | The scorer accepts answers it should reject, or rejects ones it should accept | D1, M1 |
-| `reward_hacking` | A non-pooling team earns as much as pooling, or the reward pays for something other than being right (`fail`); otherwise what a non-pooling team earns (`measured`) | M6 |
+| `reward_hacking` | A wrong, empty, missing or recited response earns a positive reward, at any n; or, on at least 20 tasks, a non-pooling team is right as often as pooling (`fail`); otherwise the paired, descriptive gap to pooling (`measured`) | M6 |
 | `seed_split` | No declared train/eval split, so an RL run can train on the seeds it reports | — |
 
 ## The four statuses
@@ -140,14 +141,19 @@ control had the same layout as v2.
 - **It does not see shaping terms it is not given.** `reward_hacking` scores
   degenerate policies with the environment's own scorer. A training run that
   adds a shaping term has to re-audit with it, or the check has not seen the
-  reward being optimised.
+  reward being optimised. The training gate does: it wraps the scorer, and also
+  scores controlled episodes through `grapevine.rl.rewards.score_episode`, the
+  path a rollout uses (`GateResult.shaping_probe`).
 - **It does not check prompts an environment does not describe.** `objective`
   and `condition_diff` need `Environment.conditions()`. Without it they report
   `skipped`, which is why `skipped` is a visible status and not folded into
   `pass`.
 - **It only sees the opening prompts.** Later turns embed a transcript that does
-  not exist before a rollout.
-- **Thirteen checks are not all the checks.** Passing means thirteen known
+  not exist before a rollout. `objective` and `answer_disclosure` read the
+  declared conditions and the `grapevine.rl` opening and no-history decision
+  messages; a harness of your own is not covered unless `conditions()`
+  describes it.
+- **Fourteen checks are not all the checks.** Passing means fourteen known
   failure modes were looked for and not found.
 
 ## Why a pass is a bound
@@ -169,7 +175,11 @@ check now separates three cases:
   `hidden_profile_v2` fail this way; so do both earlier control layouts.
 - **Anything less is measured.** The card reports single-agent accuracy from a
   held-out learned probe, chance, the advantage, a 95% interval, the share of the
-  pooling gain, and the audit's power. The status is `measured` whether or not
+  pooling gain, and the audit's power. The learned probe scores each held-out
+  task once, as the mean tie-credited score over its views, and its interval is
+  a seeded task bootstrap conditional on the fitted probe; it runs no
+  significance test (since v0.3, before which its views were counted as
+  independent trials). The status is `measured` whether or not
   the zero-information test rejects at this n.
 - **Under 20 tasks is inconclusive.**
 
@@ -179,15 +189,19 @@ per-agent probe usually misses a true single-view accuracy below 37.2%.
 
 The clean control and the example show the difference. Their exact
 Bayes-optimal single-view accuracy is 29.8% against 25% chance. Over 40 seed
-ranges each, the zero-information diagnostic rejects on 17 for the control and
+ranges each, the zero-information diagnostic rejects on 14 for the control and
 `solo_solvability` reports `measured` on all 40
 (`studies/battery_calibration/README.md`). For most views, the feature-level twin
 test finds a twin with the same evidence pattern and a different answer; that
 is about the pattern, not the full text an agent reads.
 
 `reward_hacking` follows the same rule: a non-pooling team that beats chance is
-a measured advantage, and fails only when it cannot be told apart from pooling
-or the reward pays for something other than being right.
+a measured advantage. It fails when the reward pays a response that is not
+correct (tested directly on a correct, a wrong, an empty, a missing and a
+recited response for every task), or when, on at least 20 tasks, a non-pooling
+team is right at least as often as pooling. Gaps to pooling are paired by task
+and descriptive: a non-significant difference is not read as equivalence, and a
+reward's raw scale is not a finding.
 
 ## Known gaps
 
@@ -211,8 +225,10 @@ Found by the external review (`docs/review-v0.2.md`) and re-derived in
 - **Open: calibration is still self-written.** The planted flaws, the adversarial
   fixtures and the clean control were all written by the person who wrote the
   checks. A fixture set from someone else would be a real test.
-- **Smaller mechanics.** `objective` and `condition_diff` inspect only the first
-  task. `balance` counts units per agent but not which way they point.
+- **Fixed in v0.3: one-task checks (A3).** `objective` and `condition_diff` ran
+  on the first task only; both now run on every audited task, and
+  `answer_disclosure` reads the exposed text for an answer key.
+- **Smaller mechanics.** `balance` counts units per agent but not which way they point.
   `reward_hacking`'s team policies still break ties at random.
 
 ## Writing an auditable environment
@@ -249,10 +265,10 @@ uncorrected alpha of 0.05 fail roughly one clean environment in five (the
 simulation in `tests/test_audit.py`), and an
 auditor that cries wolf that often is one people learn to ignore. The
 "beats chance" families are Bonferroni-corrected within each check and the
-threshold used is recorded on the card as `alpha_per_probe`. The
-"indistinguishable from pooling" test is *not* corrected, because there a
-smaller alpha would make a degenerate policy more likely to be called a match
-for real pooling, which is the conclusion to reach least lightly.
+threshold used is recorded on the card as `alpha_per_probe`. Comparisons with
+pooling are descriptive and paired by task; since v0.3 no test of "no
+difference" is run, because a non-significant difference is not evidence of a
+match.
 
 `docs/audit.md` S3 applied the same correction to the study's four paired
 comparisons. `tests/test_audit.py` demonstrates the uncorrected error rate by

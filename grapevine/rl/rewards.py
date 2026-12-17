@@ -65,6 +65,12 @@ class RewardConfig:
     surfacing_threshold: float = DEFAULT_SURFACING_THRESHOLD
 
     def __post_init__(self) -> None:
+        import math
+
+        for name in ("outcome_weight", "surfacing_weight", "surfacing_threshold"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+                raise ValueError(f"{name} must be a finite number, got {value!r}")
         if self.outcome_weight < 0 or self.surfacing_weight < 0:
             raise ValueError("reward weights must be non-negative")
         if self.outcome_weight == 0 and self.surfacing_weight == 0:
@@ -186,6 +192,12 @@ class RewardedEnvironment(Environment):
     task's scorer; wrapping the environment makes that scorer the training
     reward, shaping term included, so a hackable term is caught before training
     rather than discovered after.
+
+    It is an approximation for the shaping term: here the single scored
+    response stands in for the discussion, over every agent's required units,
+    whereas a rollout's :func:`score_episode` uses the actual discussion turns
+    and the trained role's own units. The training gate therefore also runs
+    :func:`grapevine.rl.gate.shaping_probe` through :func:`score_episode`.
 
     Everything else -- name, version, seed split, conditions -- is forwarded, so
     the card describes the same environment the run trains on.

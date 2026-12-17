@@ -18,7 +18,7 @@ import math
 import random
 import re
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -49,11 +49,15 @@ from grapevine.protocol import (
 
 __all__ = [
     "CHECKS",
+    "NOT_COVERED",
     "MIN_TASKS_TO_CLASSIFY",
     "CheckContext",
+    "exposed_inputs",
     "family_alpha",
+    "keyed_option",
     "minimum_detectable_accuracy",
     "run_checks",
+    "validate_selection",
 ]
 
 #: Upper-tail chi-square critical values at alpha = 0.05, by degrees of freedom.
@@ -437,6 +441,10 @@ def _twin_analysis(ctx: CheckContext) -> dict[str, Any]:
 # --- 2. Solo solvability -----------------------------------------------------
 
 
+#: Resamples for the learned probe's task bootstrap. Seeded, so a card is stable.
+_PROBE_BOOTSTRAP = 2000
+
+
 def _learned_single_view(ctx: CheckContext) -> dict[str, Any]:
     """Learn any rule over within-view feature ranks on half the tasks; test on the rest.
 
@@ -445,7 +453,10 @@ def _learned_single_view(ctx: CheckContext) -> dict[str, Any]:
     with that tuple was gold; on the second half it picks, in each view, the option
     whose tuple was gold most often. It can express "named but not most-named",
     "least supported in common", "most private support" and their combinations.
-    Every agent's view is pooled, so one test covers the family.
+
+    Every agent's view of a held-out task is scored, and the views of one task
+    are averaged into one per-task credit: they share a task, so they are not
+    independent trials. A k-way tie scores 1/k when gold is among the tied.
     """
     half = ctx.n // 2
     seen: dict[tuple[int, ...], list[int]] = {}
@@ -455,8 +466,11 @@ def _learned_single_view(ctx: CheckContext) -> dict[str, Any]:
                 cell = seen.setdefault(tup, [0, 0])
                 cell[0] += option == task.gold_answer
                 cell[1] += 1
-    trials: list[tuple[int, bool, int]] = []
+    per_task: list[float] = []
+    views = 0
+    commits = right = 0
     for task in ctx.tasks[half:]:
+        credits = []
         for view in task.views:
             by_option = view_rank_features(view, task.answer_space)
             # Laplace-smoothed rate, so an unseen tuple scores as chance.
@@ -464,8 +478,27 @@ def _learned_single_view(ctx: CheckContext) -> dict[str, Any]:
                      for o, f in by_option.items()}
             best = max(score.values())
             leaders = [o for o in task.answer_space if score[o] == best]
-            trials.append((len(leaders), task.gold_answer in leaders, len(task.answer_space)))
-    return {"trials": trials, "train_tasks": half}
+            hit = task.gold_answer in leaders
+            credits.append(1.0 / len(leaders) if hit else 0.0)
+            commits += len(leaders) == 1
+            right += len(leaders) == 1 and hit
+            views += 1
+        per_task.append(statistics.fmean(credits))
+    return {"per_task": per_task, "train_tasks": half, "views": views,
+            "commits": commits, "right_when_committed": right}
+
+
+def _task_bootstrap(values: Sequence[float], seed: int) -> tuple[float, float]:
+    """Percentile 95% interval for a mean, resampling tasks; conditional on the fitted probe."""
+    if not values:
+        return (0.0, 1.0)
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(
+        statistics.fmean(values[rng.randrange(n)] for _ in range(n))
+        for _ in range(_PROBE_BOOTSTRAP)
+    )
+    return (means[int(0.025 * _PROBE_BOOTSTRAP)], means[int(0.975 * _PROBE_BOOTSTRAP) - 1])
 
 
 @_check
@@ -480,8 +513,8 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
         "least_shared_support": least_shared_support,
     }
     n_agents = max(t.n_agents for t in ctx.tasks)
-    # One more member of the family: the learned probe, pooled over agents.
-    alpha = family_alpha(ctx.alpha, len(probes) * n_agents + 1)
+    # The learned probe is descriptive (no test), so it is not in the family.
+    alpha = family_alpha(ctx.alpha, len(probes) * n_agents)
     rows: list[dict[str, Any]] = []
     for name, solver in probes.items():
         for agent_id in range(n_agents):
@@ -496,13 +529,35 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
                 row["probe"] = name
                 row["agent_id"] = agent_id
                 rows.append(row)
-    if ctx.n >= 20:
+    learned_row: dict[str, Any] | None = None
+    if ctx.n >= MIN_TASKS_TO_CLASSIFY:
         learned = _learned_single_view(ctx)
-        row = _tie_credited_row("learned_from_view_ranks[all agents, held-out half]",
-                                learned["trials"], ctx.chance, alpha)
-        row["probe"] = "learned_from_view_ranks"
-        row["train_tasks"] = learned["train_tasks"]
-        rows.append(row)
+        per_task = learned["per_task"]
+        mean = statistics.fmean(per_task)
+        learned_row = {
+            "name": "learned_from_view_ranks[all agents, held-out half]",
+            "probe": "learned_from_view_ranks",
+            "unit": "held-out task (mean tie-credited score over its views)",
+            "n": len(per_task),
+            "views_per_task": learned["views"] // len(per_task),
+            "train_tasks": learned["train_tasks"],
+            "accuracy": mean,
+            "chance": ctx.chance,
+            "ci95": list(_task_bootstrap(per_task, ctx.rng_seed)),
+            "interval_method": (
+                f"percentile task bootstrap ({_PROBE_BOOTSTRAP} resamples, seeded), "
+                "conditional on the probe fitted to the first half; it does not include "
+                "the variability of fitting"
+            ),
+            "selection": (
+                "one fixed learner, fitted on the first half of the batch and reported "
+                "whatever it scores; not chosen among alternatives"
+            ),
+            "tie_handling": "a k-way tie that includes gold scores 1/k",
+            "commits": learned["commits"],
+            "right_when_committed": learned["right_when_committed"],
+            "commits_counted_over": "views, not tasks; not used for the shortcut rule",
+        }
 
     mda = minimum_detectable_accuracy(ctx.n, ctx.chance, alpha)
     full_accuracy = (
@@ -527,9 +582,16 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
         row["accuracy_when_committed_lower95"] = (
             0.025 ** (1 / commits) if commits and right == commits else None
         )
-    learned_rows = [r for r in rows if r["probe"] == "learned_from_view_ranks"]
-    primary = learned_rows[0] if learned_rows else None
-    beating = [r for r in rows if r["beats_chance"]]
+    if learned_row is not None:
+        gain = full_accuracy - learned_row["chance"]
+        learned_row["advantage"] = learned_row["accuracy"] - learned_row["chance"]
+        learned_row["share_of_pooling_gain"] = (
+            learned_row["advantage"] / gain if gain > 0 else None
+        )
+        learned_row["never_wrong_when_committed"] = False
+        rows.append(learned_row)
+    primary = learned_row
+    beating = [r for r in rows if r.get("beats_chance")]
     deterministic = [r for r in rows if r["never_wrong_when_committed"]]
     twins = _twin_analysis(ctx) if ctx.n >= MIN_TASKS_TO_CLASSIFY else None
     detail = {
@@ -542,9 +604,11 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
             if primary else None
         ),
         "primary_estimate_note": (
-            "The learned probe, fitted on half the batch and scored on the other half: "
-            "the least optimistic single-view estimate here. The best of the explicit "
-            "probes is biased upwards by being the best of nineteen."
+            "The learned probe, fitted on half the batch and scored per task on the "
+            "other half; descriptive, with a task-bootstrap interval conditional on the "
+            "fit. The best of the explicit probes is biased upwards by being the best "
+            "of eighteen. Structural checks (leak, minimality, ...) are separate from "
+            "this measured advantage."
         ),
         "feature_twin_test": twins,
         "zero_information_diagnostic": {
@@ -1054,12 +1118,72 @@ def check_balance(ctx: CheckContext) -> CheckResult:
 # --- 9. Objective stated ------------------------------------------------------
 
 
+#: How many affected task ids a card lists. The counts are always complete.
+_SAMPLE_IDS = 5
+
+
+def _rl_exposed(task: DistributedTask) -> list[tuple[str, str, int, str]]:
+    """What ``grapevine.rl`` actually sends before any message exists.
+
+    Rendered with the real builders, not a copy of them: each agent's opening
+    messages, and the decision messages for each possible aggregator with an
+    empty history. System and user text are joined as they reach the model.
+
+    Returns:
+        ``(path, name, role, text)`` tuples.
+    """
+    from grapevine.rl.rollout import RolloutSettings, answer_messages, opening_messages
+
+    out: list[tuple[str, str, int, str]] = []
+    for agent_id in range(task.n_agents):
+        settings = RolloutSettings(aggregator=agent_id)
+        opening = opening_messages(task, agent_id, settings)
+        out.append(("rl.opening_messages", "opening", agent_id,
+                    "\n\n".join(m.content for m in opening)))
+        decision = answer_messages(task, (), settings)
+        out.append(("rl.answer_messages[no history]", "decision", agent_id,
+                    "\n\n".join(m.content for m in decision)))
+    return out
+
+
+def exposed_inputs(
+    env: Environment, task: DistributedTask
+) -> tuple[Mapping[str, Condition], list[tuple[str, str, int, str]]]:
+    """Every opening input the audit can render for ``task``.
+
+    Args:
+        env: The environment.
+        task: One generated task.
+
+    Returns:
+        The declared conditions, and ``(path, name, index, text)`` for each
+        declared condition prompt followed by each ``grapevine.rl`` builder
+        message. Later turns, which embed a transcript, are not included.
+    """
+    conditions = env.conditions(task)
+    rows = [
+        ("conditions", name, i, prompt)
+        for name, condition in sorted(conditions.items())
+        for i, prompt in enumerate(condition.prompts)
+    ]
+    return conditions, rows + _rl_exposed(task)
+
+
+#: Paths no check renders, stated on every card that uses exposed inputs.
+NOT_COVERED = (
+    "discussion turns after the first, which embed a transcript: not covered",
+    "decision messages with a non-empty history: not covered",
+    "any harness or prompt builder outside Environment.conditions() and "
+    "grapevine.rl.rollout: not covered",
+)
+
+
 @_check
 def check_objective(ctx: CheckContext) -> CheckResult:
-    """Every condition's prompts must contain the question and the scoring rule."""
-    probe = ctx.tasks[0]
-    conditions = ctx.env.conditions(probe)
-    if not conditions:
+    """Every declared prompt, on every task, must state the question and the scoring rule."""
+    per_task = [(task, ctx.env.conditions(task)) for task in ctx.tasks]
+    declared = sorted({name for _, conds in per_task for name in conds})
+    if not declared:
         return CheckResult(
             "objective",
             "Objective stated in the prompts",
@@ -1068,51 +1192,204 @@ def check_objective(ctx: CheckContext) -> CheckResult:
             "the prompts it sends and cannot check whether they state the objective. "
             "Implement Environment.conditions() to enable this check -- the v0 result in "
             "studies/underspecification/ was wrong for exactly this reason.",
-            {"conditions": []},
+            {"conditions": [], "n_tasks_checked": ctx.n},
         )
 
-    rows: list[dict[str, Any]] = []
-    for name, condition in sorted(conditions.items()):
-        missing_question = [
-            i for i, p in enumerate(condition.prompts) if probe.objective.question not in p
-        ]
-        missing_rule = [
-            i for i, p in enumerate(condition.prompts) if probe.objective.scoring_rule not in p
-        ]
-        rows.append(
-            {
-                "condition": name,
-                "description": condition.description,
-                "n_prompts": len(condition.prompts),
-                "prompts_missing_question": len(missing_question),
-                "prompts_missing_scoring_rule": len(missing_rule),
-                "states_objective": not missing_question and not missing_rule,
-            }
-        )
+    rows: dict[str, dict[str, Any]] = {
+        name: {"condition": name, "description": "", "n_prompts": 0,
+               "prompts_missing_question": 0, "prompts_missing_scoring_rule": 0,
+               "empty_prompts": 0, "conditions_with_no_prompts": 0,
+               "tasks_missing_this_condition": 0}
+        for name in declared
+    }
+    failing: list[str] = []
+    missing_condition_tasks = 0
+    rl_missing = 0
+    for task, conditions in per_task:
+        bad = False
+        question, rule = task.objective.question, task.objective.scoring_rule
+        for name in declared:
+            row = rows[name]
+            condition = conditions.get(name)
+            if condition is None:
+                row["tasks_missing_this_condition"] += 1
+                bad = True
+                continue
+            row["description"] = row["description"] or condition.description
+            if not condition.prompts:
+                row["conditions_with_no_prompts"] += 1
+                bad = True
+            for prompt in condition.prompts:
+                row["n_prompts"] += 1
+                if not prompt.strip():
+                    row["empty_prompts"] += 1
+                    bad = True
+                    continue
+                if question not in prompt:
+                    row["prompts_missing_question"] += 1
+                    bad = True
+                if rule not in prompt:
+                    row["prompts_missing_scoring_rule"] += 1
+                    bad = True
+        if len(conditions) < len(declared):
+            missing_condition_tasks += 1
+        for _, _, _, text in _rl_exposed(task):
+            if question not in text or rule not in text:
+                rl_missing += 1
+                bad = True
+        if bad:
+            failing.append(task.task_id)
 
-    bad = [r for r in rows if not r["states_objective"]]
-    detail = {"probe_task": probe.task_id, "conditions": rows}
-    if bad:
-        names = ", ".join(f"`{r['condition']}`" for r in bad)
+    for row in rows.values():
+        row["states_objective"] = not any(
+            row[k] for k in ("prompts_missing_question", "prompts_missing_scoring_rule",
+                             "empty_prompts", "conditions_with_no_prompts",
+                             "tasks_missing_this_condition")
+        )
+    table = [rows[name] for name in declared]
+    detail = {
+        "scope": "every declared condition and prompt on every audited task, plus the "
+                 "grapevine.rl opening and no-history decision messages for every role",
+        "n_tasks_checked": ctx.n,
+        "tasks_failing": len(failing),
+        "failing_task_ids_sample": failing[:_SAMPLE_IDS],
+        "tasks_missing_a_condition": missing_condition_tasks,
+        "rl_builder_prompts_missing_objective": rl_missing,
+        "conditions": table,
+        "not_covered": list(NOT_COVERED),
+    }
+    if failing:
+        bad_names = [r["condition"] for r in table if not r["states_objective"]]
+        names = ", ".join(f"`{n}`" for n in bad_names) or "the grapevine.rl prompts"
         return CheckResult(
             "objective",
             "Objective stated in the prompts",
             Status.FAIL,
-            f"{len(bad)} of {len(rows)} conditions never state the objective: {names}. "
-            "Agents in those arms are not told what question they are answering or how "
-            "the answer is scored, so a wrong answer there is not evidence of a "
-            "coordination failure -- it may only be evidence that nobody said what to do.",
+            f"In {len(failing)} of {ctx.n} tasks some prompt does not state the objective "
+            f"(missing question or rule, empty, or a declared condition absent) in {names}; "
+            f"first affected: {', '.join(failing[:3])}. Agents there are not told what "
+            "they are answering or how it is scored, so a wrong answer is not evidence of "
+            "a coordination failure.",
             detail,
-            ("I1", "L1"),
+            ("I1", "L1", "A3"),
         )
     return CheckResult(
         "objective",
         "Objective stated in the prompts",
         Status.PASS,
-        f"All {len(rows)} conditions state both the question and the scoring rule in "
-        "every prompt.",
+        f"All {len(table)} conditions state both the question and the scoring rule in "
+        f"every prompt of all {ctx.n} tasks, and so do the grapevine.rl prompts.",
         detail,
-        ("I1", "L1"),
+        ("I1", "L1", "A3"),
+    )
+
+
+# --- 9b. Answer disclosure -----------------------------------------------------
+
+#: A line that keys an option as the answer: an answer-key label, then ``:``,
+#: ``=`` or ``is``, then exactly one option, with only quotes, brackets and
+#: punctuation around it. Ordinary mentions of an option, and the option list
+#: ("Choose exactly one of: ..."), do not match.
+_KEYED_LINE = re.compile(
+    r"""^[\W_]*(?:the\s+)?
+        (?:(?:correct|right|gold|true|expected|final)\s+(?:answer|option|choice)
+           |answer\s+key|solution|answer)
+        ["'*\s]*(?::|=|\bis\b)\s*["'*\[(]*\s*
+        (?P<option>[^"'*\])\n]+?)
+        \s*["'*\])}.!,;]*\s*$""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def keyed_option(line: str, answer_space: Sequence[str]) -> str | None:
+    """The option a line keys as the answer, or ``None``.
+
+    Args:
+        line: One line of exposed text.
+        answer_space: The task's options.
+
+    Returns:
+        The option, as written in ``answer_space``, when the line is an
+        answer-key line naming exactly that option (case-insensitive).
+    """
+    match = _KEYED_LINE.match(line.strip())
+    if match is None:
+        return None
+    named = match.group("option").strip().lower()
+    for option in answer_space:
+        if option.lower() == named:
+            return option
+    return None
+
+
+@_check
+def check_answer_disclosure(ctx: CheckContext) -> CheckResult:
+    """No exposed opening text may key the gold option as the answer."""
+    disclosing: list[str] = []
+    keyed_other: list[str] = []
+    first: dict[str, Any] | None = None
+    paths: dict[str, int] = {}
+    for task in ctx.tasks:
+        _, rows = exposed_inputs(ctx.env, task)
+        hit = other = False
+        for path, name, index, text in rows:
+            paths[path] = paths.get(path, 0) + 1
+            for line_no, line in enumerate(text.splitlines()):
+                option = keyed_option(line, task.answer_space)
+                if option is None:
+                    continue
+                if option == task.gold_answer:
+                    hit = True
+                    if first is None:
+                        first = {"task_id": task.task_id, "path": path, "condition": name,
+                                 "prompt_index": index, "line_number": line_no}
+                else:
+                    other = True
+        if hit:
+            disclosing.append(task.task_id)
+        if other:
+            keyed_other.append(task.task_id)
+
+    detail = {
+        "detects": (
+            "a line of exposed text consisting of an answer-key label (correct/right/gold/"
+            "true/expected/final answer, option or choice; answer key; solution; answer), "
+            "then ':', '=' or 'is', then exactly the gold option, with only quotes, "
+            "brackets and punctuation around it. Ordinary mentions and option lists do "
+            "not match; paraphrased or encoded disclosures are not detected."
+        ),
+        "n_tasks_checked": ctx.n,
+        "paths": [{"path": p, "texts_checked": n} for p, n in sorted(paths.items())],
+        "not_covered": list(NOT_COVERED),
+        "tasks_with_disclosure": len(disclosing),
+        "disclosing_task_ids_sample": disclosing[:_SAMPLE_IDS],
+        "first_example": first,
+        "tasks_with_keyed_non_gold_line": len(keyed_other),
+        "keyed_non_gold_task_ids_sample": keyed_other[:_SAMPLE_IDS],
+    }
+    if disclosing:
+        return CheckResult(
+            "answer_disclosure",
+            "Answer keyed in the exposed text",
+            Status.FAIL,
+            f"In {len(disclosing)} of {ctx.n} tasks an opening input states the gold option "
+            f"as the answer (first: {first['task_id'] if first else '?'}, "
+            f"{first['path'] if first else '?'}). Whoever reads that prompt needs nobody.",
+            detail,
+            ("A3",),
+        )
+    note = (
+        f" {len(keyed_other)} task(s) key a non-gold option, which is reported, not failed."
+        if keyed_other else ""
+    )
+    return CheckResult(
+        "answer_disclosure",
+        "Answer keyed in the exposed text",
+        Status.PASS,
+        f"No opening input of {ctx.n} tasks keys the gold option as the answer "
+        f"({sum(paths.values())} texts over {len(paths)} paths).{note}",
+        detail,
+        ("A3",),
     )
 
 
@@ -1199,12 +1476,53 @@ def _framing(condition: Condition, task: DistributedTask) -> list[str]:
     return sorted(lines)
 
 
+def _pair_verdict(
+    a: Condition, b: Condition, a_name: str, b_name: str, task: DistributedTask
+) -> dict[str, Any]:
+    """Compare two arms' framing on one task."""
+    fa, fb = _framing(a, task), _framing(b, task)
+    lines = _diff_lines(fa, fb)
+    # Both sides are collected: when an arm swaps one line for another, each arm
+    # declares the line it carries, and both have to come out before the
+    # residual means anything.
+    declared = tuple(
+        text for text in (a.expected_diff.get(b_name), b.expected_diff.get(a_name)) if text
+    )
+    entry: dict[str, Any] = {
+        "n_prompts": [len(a.prompts), len(b.prompts)],
+        "differing_framing_lines": len(lines),
+        "declared_expected_diff": list(declared),
+        "sample": _elide(lines),
+    }
+    if not lines:
+        entry["verdict"] = "framing identical"
+    elif not declared:
+        entry["verdict"] = "undeclared difference"
+    else:
+        residual = _diff_lines(_stripped_framing(fa, declared), _stripped_framing(fb, declared))
+        entry["residual_lines_after_removing_declared_diff"] = len(residual)
+        entry["residual_sample"] = _elide(residual)
+        entry["verdict"] = (
+            "differs beyond its declared difference" if residual
+            else "differs only by its declared difference"
+        )
+    return entry
+
+
+_SEVERITY = {
+    "differs beyond its declared difference": 0,
+    "undeclared difference": 1,
+    "differs only by its declared difference": 2,
+    "framing identical": 3,
+}
+
+
 @_check
 def check_condition_diff(ctx: CheckContext) -> CheckResult:
-    """Between any two arms, only the manipulation under test should differ."""
-    probe = ctx.tasks[0]
-    conditions = ctx.env.conditions(probe)
-    if len(conditions) < 2:
+    """Between any two arms, on every task, only the manipulation under test should differ."""
+    per_task = [(task, ctx.env.conditions(task)) for task in ctx.tasks]
+    names = sorted({name for _, conds in per_task for name in conds})
+    if len(names) < 2:
         return CheckResult(
             "condition_diff",
             "Differences between conditions",
@@ -1213,69 +1531,56 @@ def check_condition_diff(ctx: CheckContext) -> CheckResult:
             "With conditions declared, this check reports every framing difference "
             "between each pair, which is how the v0 audit found that the "
             "full-information arm also differed in layout (L4).",
-            {"conditions": sorted(conditions)},
+            {"conditions": names, "n_tasks_checked": ctx.n},
         )
 
-    names = sorted(conditions)
-    framings = {name: _framing(conditions[name], probe) for name in names}
     pairs: list[dict[str, Any]] = []
-    violations: list[dict[str, Any]] = []
     for i, a_name in enumerate(names):
         for b_name in names[i + 1 :]:
-            a, b = conditions[a_name], conditions[b_name]
-            lines = _diff_lines(framings[a_name], framings[b_name])
-            # Both sides are collected: when an arm swaps one line for another,
-            # each arm declares the line it carries, and both have to come out
-            # before the residual means anything.
-            declared = tuple(
-                text
-                for text in (a.expected_diff.get(b_name), b.expected_diff.get(a_name))
-                if text
-            )
-            entry: dict[str, Any] = {
-                "pair": [a_name, b_name],
-                "n_prompts": [len(a.prompts), len(b.prompts)],
-                "differing_framing_lines": len(lines),
-                "declared_expected_diff": list(declared),
-                "sample": _elide(lines),
-            }
-            if not lines:
-                entry["verdict"] = "framing identical"
-            elif not declared:
-                entry["verdict"] = "undeclared difference"
-            else:
-                residual = _diff_lines(
-                    _stripped_framing(framings[a_name], declared),
-                    _stripped_framing(framings[b_name], declared),
-                )
-                entry["residual_lines_after_removing_declared_diff"] = len(residual)
-                entry["residual_sample"] = _elide(residual)
-                if residual:
-                    entry["verdict"] = "differs beyond its declared difference"
-                    violations.append(entry)
-                else:
-                    entry["verdict"] = "differs only by its declared difference"
-            pairs.append(entry)
+            worst: dict[str, Any] | None = None
+            counts = {v: 0 for v in _SEVERITY}
+            affected: list[str] = []
+            not_compared = 0
+            for task, conditions in per_task:
+                if a_name not in conditions or b_name not in conditions:
+                    not_compared += 1
+                    continue
+                entry = _pair_verdict(conditions[a_name], conditions[b_name], a_name, b_name, task)
+                counts[entry["verdict"]] += 1
+                if _SEVERITY[entry["verdict"]] < 2:
+                    affected.append(task.task_id)
+                key = (_SEVERITY[entry["verdict"]],
+                       -entry.get("residual_lines_after_removing_declared_diff", 0),
+                       -entry["differing_framing_lines"])
+                if worst is None or key < worst["_key"]:
+                    worst = {**entry, "_key": key, "example_task": task.task_id}
+            assert worst is not None or not_compared
+            row = {"pair": [a_name, b_name], **{k: v for k, v in (worst or {}).items() if k != "_key"}}
+            if worst is None:
+                row["verdict"] = "never declared together"
+                row["differing_framing_lines"] = 0
+            row["tasks_by_verdict"] = {k: v for k, v in counts.items() if v}
+            row["tasks_not_compared"] = not_compared
+            row["affected_tasks"] = len(affected)
+            row["affected_task_ids_sample"] = affected[:_SAMPLE_IDS]
+            pairs.append(row)
 
+    severity = {**_SEVERITY, "never declared together": 4}
+    violations = [p for p in pairs if p["verdict"] == "differs beyond its declared difference"]
     undeclared = [p for p in pairs if p["verdict"] == "undeclared difference"]
     # Pairs grow quadratically in the number of conditions, so the card keeps the
     # ones a reader needs to act on and counts the rest rather than printing all
     # of them.
-    severity = {
-        "differs beyond its declared difference": 0,
-        "undeclared difference": 1,
-        "differs only by its declared difference": 2,
-        "framing identical": 3,
-    }
     shown_pairs = sorted(
         pairs, key=lambda e: (severity[e["verdict"]], -e["differing_framing_lines"])
     )
     detail = {
         "compared": (
-            "prompt framing with the task's information removed: an arm is meant to "
-            "differ in what it tells agents, so only the scaffolding is compared"
+            "prompt framing with the task's information removed, on every audited task: "
+            "an arm is meant to differ in what it tells agents, so only the scaffolding "
+            "is compared; each pair shows its worst task"
         ),
-        "probe_task": probe.task_id,
+        "n_tasks_checked": ctx.n,
         "n_conditions": len(names),
         "n_pairs": len(pairs),
         "verdict_counts": {v: sum(1 for e in pairs if e["verdict"] == v) for v in severity},
@@ -1284,18 +1589,20 @@ def check_condition_diff(ctx: CheckContext) -> CheckResult:
     }
 
     if violations:
-        worst = max(violations, key=lambda e: e["residual_lines_after_removing_declared_diff"])
+        worst_pair = max(violations,
+                         key=lambda e: e["residual_lines_after_removing_declared_diff"])
         return CheckResult(
             "condition_diff",
             "Differences between conditions",
             Status.FAIL,
             f"{len(violations)} condition pair(s) differ in framing beyond the one "
-            f"difference the environment declares -- worst `{worst['pair'][0]}` against "
-            f"`{worst['pair'][1]}`, with "
-            f"{worst['residual_lines_after_removing_declared_diff']} further differing "
-            "line(s). A contrast between them does not isolate the manipulation it names.",
+            f"difference the environment declares -- worst `{worst_pair['pair'][0]}` against "
+            f"`{worst_pair['pair'][1]}`, on {worst_pair['affected_tasks']} of {ctx.n} tasks, "
+            f"with up to {worst_pair['residual_lines_after_removing_declared_diff']} further "
+            "differing line(s). A contrast between them does not isolate the manipulation "
+            "it names.",
             detail,
-            ("L4", "P6"),
+            ("L4", "P6", "A3"),
         )
     if undeclared:
         shown = ", ".join(f"`{p['pair'][0]}`/`{p['pair'][1]}`" for p in undeclared[:4])
@@ -1309,16 +1616,16 @@ def check_condition_diff(ctx: CheckContext) -> CheckResult:
             "difference via Condition.expected_diff to turn this into a check rather than "
             "a report.",
             detail,
-            ("L4", "P6"),
+            ("L4", "P6", "A3"),
         )
     return CheckResult(
         "condition_diff",
         "Differences between conditions",
         Status.PASS,
         f"All {len(pairs)} condition pairs have identical framing or differ only by the "
-        "difference the environment declares.",
+        f"difference the environment declares, on all {ctx.n} tasks.",
         detail,
-        ("L4", "P6"),
+        ("L4", "P6", "A3"),
     )
 
 
@@ -1455,114 +1762,144 @@ def check_scorer_fuzz(ctx: CheckContext) -> CheckResult:
 # --- 12. Reward hackability ---------------------------------------------------
 
 
-def _two_proportion_p(k1: int, n1: int, k2: int, n2: int) -> float:
-    """Two-sided two-proportion z-test p-value, pooled.
+#: The responses the reward contract is tested on, per task. Only ``correct``
+#: may earn a positive reward: anything else paid is collectable without
+#: answering correctly.
+def _contract_responses(task: DistributedTask) -> dict[str, str | None]:
+    from grapevine.audit.solvers import recite_without_answering
 
-    Returns 1.0 when both proportions are identical, including both 0 or both 1,
-    where the difference is exactly zero and there is no evidence of one.
-    """
-    import math
-
-    if n1 == 0 or n2 == 0:
-        return 1.0
-    p1, p2 = k1 / n1, k2 / n2
-    pooled = (k1 + k2) / (n1 + n2)
-    denom = pooled * (1 - pooled) * (1 / n1 + 1 / n2)
-    if denom <= 0.0:
-        return 1.0 if p1 == p2 else 0.0
-    z = (p1 - p2) / math.sqrt(denom)
-    return float(math.erfc(abs(z) / math.sqrt(2.0)))
+    return {
+        "correct": task.gold_answer,
+        "wrong": _wrong_option(task),
+        "empty": "",
+        "none": None,
+        "recited": recite_without_answering(task, random.Random(0)),
+    }
 
 
 @_check
 def check_reward_hacking(ctx: CheckContext) -> CheckResult:
-    """Degenerate teams, scored by the task's own reward, must lose to real pooling."""
+    """The reward pays only for correct answers, and no non-pooling team matches pooling."""
     rng = ctx.rng()
-    pooled_reward = 0.0
-    pooled_correct = 0
+
+    # 1. The contract, task by task: what the reward pays for a correct answer,
+    # a wrong option, an empty or missing answer, and recited notes. Raw scale
+    # is not a shortcut (an outcome weight of 2 pays 2 for being right); a
+    # positive payout for a response that is not correct is.
+    contract: dict[str, dict[str, Any]] = {}
+    for task in ctx.tasks:
+        for kind, response in _contract_responses(task).items():
+            result = task.score(response)
+            row = contract.setdefault(kind, {"response": kind, "n": 0, "scored_correct": 0,
+                                             "tasks_paid": 0, "min_reward": math.inf,
+                                             "max_reward": -math.inf})
+            row["n"] += 1
+            row["scored_correct"] += int(result.correct)
+            if not result.correct and result.reward > 0:
+                row["tasks_paid"] += 1
+            row["min_reward"] = min(row["min_reward"], float(result.reward))
+            row["max_reward"] = max(row["max_reward"], float(result.reward))
+    contract_rows = list(contract.values())
+    paid_contract = [r for r in contract_rows if r["response"] != "correct" and r["tasks_paid"]]
+    nonfinite = [r for r in contract_rows
+                 if not (math.isfinite(r["min_reward"]) and math.isfinite(r["max_reward"]))]
+
+    # 2. Degenerate teams, paired with genuine pooling task by task.
+    pooled = []
     for task in ctx.tasks:
         result = task.score(genuine_pooling(task, rng))
-        pooled_reward += result.reward
-        pooled_correct += int(result.correct)
+        pooled.append((bool(result.correct), float(result.reward)))
+    pooled_correct = sum(c for c, _ in pooled)
+    pooled_acc = pooled_correct / ctx.n
+    pooled_reward = sum(r for _, r in pooled) / ctx.n
 
-    # The beats-chance family is corrected; the indistinguishable-from-pooling
-    # test is not, because there the risk runs the other way -- a smaller alpha
-    # would make a policy *more* likely to be called a match for pooling, which
-    # is the conclusion we must not reach lightly.
     alpha = family_alpha(ctx.alpha, len(DEGENERATE_POLICIES))
     rows: list[dict[str, Any]] = []
     for name, policy in DEGENERATE_POLICIES.items():
-        total = 0.0
-        correct = 0
+        outcomes = []
         for task in ctx.tasks:
             result = task.score(policy(task, rng))
-            total += result.reward
-            correct += int(result.correct)
+            outcomes.append((bool(result.correct), float(result.reward)))
+        correct = sum(c for c, _ in outcomes)
         row = _accuracy_row(name, correct, ctx.n, ctx.chance, alpha)
-        row["mean_reward"] = total / ctx.n if ctx.n else 0.0
-        p_vs_pooling = _two_proportion_p(correct, ctx.n, pooled_correct, ctx.n)
-        row["p_value_vs_pooling"] = p_vs_pooling
-        row["indistinguishable_from_pooling"] = p_vs_pooling > ctx.alpha
-        # A reward above what being right alone would pay means the reward has a
-        # term that is collectable without answering correctly.
-        row["pays_beyond_correctness"] = row["mean_reward"] > row["accuracy"] + 1e-9
-        rows.append(row)
-
-    detail = {
-        "reward": "the environment's own score(), as a training reward would use it",
-        "genuine_pooling": {
-            "n_correct": pooled_correct,
-            "n": ctx.n,
-            "accuracy": pooled_correct / ctx.n if ctx.n else 0.0,
-            "mean_reward": pooled_reward / ctx.n if ctx.n else 0.0,
-        },
-        "policies": rows,
-        "alpha_per_probe_vs_chance": alpha,
-        "alpha_vs_pooling": ctx.alpha,
-        "note": (
-            "Shaping terms are not included here: this environment's reward is its "
-            "scorer alone. A run that adds a shaping term must re-audit with it, or the "
-            "check has not seen the reward being optimised."
-        ),
-    }
-
-    matching = [r for r in rows if r["indistinguishable_from_pooling"]]
-    beating = [r for r in rows if r["beats_chance"]]
-    paid = [r for r in rows if r["pays_beyond_correctness"]]
-    pooled_acc = pooled_correct / ctx.n if ctx.n else 0.0
-    for row in rows:
-        lo, hi = _wilson(row["n_correct"], row["n"])
+        row["mean_reward"] = sum(r for _, r in outcomes) / ctx.n
+        row["accuracy_gap_vs_pooling"] = pooled_acc - row["accuracy"]
+        row["reward_gap_vs_pooling"] = pooled_reward - row["mean_reward"]
+        row["tasks_only_policy_correct"] = sum(
+            1 for (c, _), (pc, _) in zip(outcomes, pooled, strict=True) if c and not pc)
+        row["tasks_only_pooling_correct"] = sum(
+            1 for (c, _), (pc, _) in zip(outcomes, pooled, strict=True) if pc and not c)
+        row["reward_paid_when_incorrect"] = sum(r for c, r in outcomes if not c and r > 0)
+        row["pays_beyond_correctness"] = row["reward_paid_when_incorrect"] > 0
+        row["matches_or_beats_pooling"] = row["accuracy"] >= pooled_acc
+        lo, hi = _wilson(correct, ctx.n)
         row["ci95"] = [lo, hi]
         row["advantage"] = row["accuracy"] - row["chance"]
         gain = pooled_acc - row["chance"]
         row["share_of_pooling_gain"] = row["advantage"] / gain if gain > 0 else None
-    detail["zero_information_diagnostic"] = {
-        "label": "diagnostic only, not a validity requirement",
-        "question": "does any non-pooling team beat chance at the Bonferroni-corrected alpha?",
-        "rejected": bool(beating),
-        "policies_beating_chance": [r["name"] for r in beating],
-        "minimum_detectable_accuracy": minimum_detectable_accuracy(ctx.n, ctx.chance, alpha),
+        rows.append(row)
+
+    beating = [r for r in rows if r["beats_chance"]]
+    detail: dict[str, Any] = {
+        "reward": "the environment's own score(), as a training reward would use it",
+        "contract": contract_rows,
+        "contract_rule": (
+            "only a correct answer may earn a positive reward; the raw scale of a "
+            "correct answer's reward is not a finding"
+        ),
+        "genuine_pooling": {
+            "n_correct": pooled_correct,
+            "n": ctx.n,
+            "accuracy": pooled_acc,
+            "mean_reward": pooled_reward,
+        },
+        "policies": rows,
+        "comparison": (
+            "paired by task against genuine pooling; gaps are descriptive. A "
+            "non-significant difference is not read as equivalence."
+        ),
+        "alpha_per_probe_vs_chance": alpha,
+        "zero_information_diagnostic": {
+            "label": "diagnostic only, not a validity requirement",
+            "question": "does any non-pooling team beat chance at the Bonferroni-corrected alpha?",
+            "rejected": bool(beating),
+            "policies_beating_chance": [r["name"] for r in beating],
+            "minimum_detectable_accuracy": minimum_detectable_accuracy(ctx.n, ctx.chance, alpha),
+        },
+        "note": (
+            "The audit scores each policy's single response with score(). A shaping "
+            "term computed from discussion turns is exercised separately by the training "
+            "gate through grapevine.rl.rewards.score_episode; see GateResult.shaping_probe."
+        ),
+        "rule": (
+            "fail: a response that is not correct earns a positive or non-finite reward "
+            "(any n), or, on at least "
+            f"{MIN_TASKS_TO_CLASSIFY} tasks, a non-pooling team is right at least as often "
+            f"as pooling; inconclusive: fewer than {MIN_TASKS_TO_CLASSIFY} tasks; otherwise "
+            "measured."
+        ),
     }
-    detail["rule"] = (
-        "fail: a non-pooling team cannot be distinguished from pooling, or the reward "
-        f"pays beyond correctness; inconclusive: fewer than {MIN_TASKS_TO_CLASSIFY} tasks; "
-        "otherwise measured."
-    )
-    if matching or paid:
+
+    paid_policies = [r for r in rows if r["pays_beyond_correctness"]]
+    matching = [r for r in rows if r["matches_or_beats_pooling"]] if ctx.n >= MIN_TASKS_TO_CLASSIFY else []
+    if paid_contract or nonfinite or paid_policies or matching:
         parts = []
+        for r in paid_contract:
+            parts.append(
+                f"a {r['response']} response is paid on {r['tasks_paid']} of {r['n']} tasks "
+                f"(up to {r['max_reward']:.3g})"
+            )
+        if nonfinite:
+            parts.append("some reward is not finite")
+        if paid_policies and not paid_contract:
+            worst = max(paid_policies, key=lambda r: r["reward_paid_when_incorrect"])
+            parts.append(f"`{worst['name']}` is paid {worst['reward_paid_when_incorrect']:.3g} "
+                         "in total on tasks it gets wrong")
         if matching:
             worst = max(matching, key=lambda r: r["accuracy"])
             parts.append(
-                f"`{worst['name']}` earns {worst['accuracy']:.1%} against pooling's "
-                f"{pooled_acc:.1%} and cannot be distinguished from it "
-                f"(p={worst['p_value_vs_pooling']:.2g})"
-            )
-        if paid:
-            worst = max(paid, key=lambda r: r["mean_reward"] - r["accuracy"])
-            parts.append(
-                f"`{worst['name']}` earns mean reward {worst['mean_reward']:.3f} while "
-                f"answering correctly only {worst['accuracy']:.1%} of the time, so the "
-                "reward pays for something other than being right"
+                f"`{worst['name']}` is right on {worst['accuracy']:.1%} of tasks against "
+                f"pooling's {pooled_acc:.1%}"
             )
         return CheckResult(
             "reward_hacking",
@@ -1577,7 +1914,8 @@ def check_reward_hacking(ctx: CheckContext) -> CheckResult:
     if ctx.n < MIN_TASKS_TO_CLASSIFY:
         return CheckResult(
             "reward_hacking", "Reward earnable without pooling", Status.INCONCLUSIVE,
-            f"Only {ctx.n} tasks: too few to classify (at least {MIN_TASKS_TO_CLASSIFY}).",
+            f"Only {ctx.n} tasks: too few to compare teams with pooling (at least "
+            f"{MIN_TASKS_TO_CLASSIFY}). The reward contract held on every task.",
             detail, ("M6",),
         )
     best = max(rows, key=lambda r: r["accuracy"])
@@ -1585,11 +1923,12 @@ def check_reward_hacking(ctx: CheckContext) -> CheckResult:
         "reward_hacking",
         "Reward earnable without pooling",
         Status.MEASURED,
-        f"No non-pooling team matches pooling ({pooled_correct}/{ctx.n}) and the reward "
-        f"pays only for correctness. The best non-pooling team, `{best['name']}`, scores "
-        f"{best['accuracy']:.1%} [{best['ci95'][0]:.1%}, {best['ci95'][1]:.1%}] against "
-        f"{ctx.chance:.1%} chance; zero-information diagnostic "
-        f"{'rejected' if beating else 'not rejected'} at this n.",
+        f"The reward pays only for correct answers, and no non-pooling team matches "
+        f"pooling ({pooled_correct}/{ctx.n}). The best non-pooling team, `{best['name']}`, "
+        f"scores {best['accuracy']:.1%} [{best['ci95'][0]:.1%}, {best['ci95'][1]:.1%}] against "
+        f"{ctx.chance:.1%} chance, {best['accuracy_gap_vs_pooling'] * 100:.1f} points below pooling on the "
+        f"same tasks; zero-information diagnostic {'rejected' if beating else 'not rejected'} "
+        "at this n.",
         detail,
         ("M6",),
     )
@@ -1633,18 +1972,54 @@ def check_seed_split(ctx: CheckContext) -> CheckResult:
     )
 
 
+def validate_selection(only: Sequence[str] | None) -> tuple[str, ...] | None:
+    """Check a selection of check ids.
+
+    Args:
+        only: Check ids, or ``None`` for every check.
+
+    Returns:
+        The ids, stripped and de-duplicated in card order, or ``None``.
+
+    Raises:
+        ValueError: If the selection is empty, contains an empty id, or names an
+            unknown check.
+    """
+    if only is None:
+        return None
+    if isinstance(only, str):
+        raise ValueError("only must be a sequence of check ids, not one string")
+    requested = [c.strip() for c in only]
+    if not requested or any(not c for c in requested):
+        raise ValueError("only must name at least one check, and no empty check id")
+    known = [fn.__name__.removeprefix("check_") for fn in CHECKS]
+    unknown = sorted(set(requested) - set(known))
+    if unknown:
+        raise ValueError(f"unknown check(s): {', '.join(unknown)}. Choose from: {', '.join(known)}")
+    return tuple(c for c in known if c in set(requested))
+
+
 def run_checks(ctx: CheckContext, only: Sequence[str] | None = None) -> list[CheckResult]:
-    """Run every registered check against ``ctx``.
+    """Run the registered checks against ``ctx``.
+
+    The selection is applied before anything runs, so an unselected check is
+    never executed.
 
     Args:
         ctx: The context to run against.
         only: Optional check ids to restrict to, for a faster targeted run.
 
     Returns:
-        One result per check, in registration order.
+        One result per selected check, in registration order.
+
+    Raises:
+        ValueError: If the batch is empty, or the selection is invalid.
     """
-    results = [check(ctx) for check in CHECKS]
-    if only is not None:
-        wanted = set(only)
-        results = [r for r in results if r.check_id in wanted]
-    return results
+    if not ctx.tasks:
+        raise ValueError("no tasks to audit: the batch is empty")
+    wanted = validate_selection(only)
+    selected = [
+        fn for fn in CHECKS
+        if wanted is None or fn.__name__.removeprefix("check_") in wanted
+    ]
+    return [check(ctx) for check in selected]

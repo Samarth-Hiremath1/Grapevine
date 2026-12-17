@@ -32,8 +32,13 @@ answers:
 
 The overall verdict is the worst status present, in the order pass, measured,
 warn, inconclusive, fail, with ``skipped`` not counting toward it but always
-listed. A card *passes* when no check failed. The full specification is
-``docs/validity-card.md``.
+listed. A card *passes* when no check failed.
+
+Separately, :attr:`ValidityCard.outcome` says whether the card is evidence at
+all: ``fail`` (a confirmed failure), ``insufficient`` (nothing ran, or some
+check was inconclusive) or ``no_failure``; and :attr:`ValidityCard.coverage`
+says whether every check was selected. ``grapevine audit`` exits 2, 3 and 0 for
+those outcomes. The full specification is ``docs/validity-card.md``.
 """
 
 from __future__ import annotations
@@ -114,6 +119,12 @@ class ValidityCard:
         seed: Base seed for those tasks.
         results: One result per check, in registration order.
         grapevine_version: The version of Grapevine that produced the card.
+        alpha: The significance level the checks used.
+        selected_checks: The ids selected with ``only``, or ``None`` for all.
+        inputs_digest: SHA-256 over the audit settings and every rendered
+            opening input in scope (see :func:`grapevine.audit.inputs_digest`).
+            It detects drift between two audits; it is not evidence that the
+            inputs are correct.
     """
 
     environment: str
@@ -123,6 +134,32 @@ class ValidityCard:
     seed: int
     results: tuple[CheckResult, ...]
     grapevine_version: str
+    alpha: float = 0.05
+    selected_checks: tuple[str, ...] | None = None
+    inputs_digest: str | None = None
+
+    @property
+    def outcome(self) -> str:
+        """``fail``, ``insufficient`` or ``no_failure``.
+
+        ``insufficient`` when no check ran or any check was inconclusive: the
+        card then cannot authorise anything, though it confirmed no failure.
+        """
+        if any(r.status is Status.FAIL for r in self.results):
+            return "fail"
+        ran = [r for r in self.results if r.status is not Status.SKIPPED]
+        if not ran or any(r.status is Status.INCONCLUSIVE for r in ran):
+            return "insufficient"
+        return "no_failure"
+
+    @property
+    def coverage(self) -> str:
+        """``full`` when every registered check was selected, else ``partial``."""
+        from grapevine.audit import CHECK_IDS
+
+        if self.selected_checks is None or set(self.selected_checks) >= set(CHECK_IDS):
+            return "full"
+        return "partial"
 
     @property
     def verdict(self) -> Status:
@@ -164,14 +201,20 @@ class ValidityCard:
         """JSON-ready dict. Floats are rounded so the card is stable to commit."""
         payload: dict[str, Any] = _rounded(
             {
-                "schema": "grapevine.validity_card/1",
+                "schema": "grapevine.validity_card/2",
                 "environment": self.environment,
                 "version": self.version,
                 "config": dict(self.config),
                 "n_tasks": self.n_tasks,
                 "seed": self.seed,
+                "alpha": self.alpha,
+                "selected_checks": (
+                    None if self.selected_checks is None else list(self.selected_checks)
+                ),
                 "grapevine_version": self.grapevine_version,
                 "verdict": str(self.verdict),
+                "outcome": self.outcome,
+                "coverage": self.coverage,
                 "passed": self.passed,
                 "flagged_checks": list(self.flagged_checks),
                 "results": [
@@ -185,6 +228,20 @@ class ValidityCard:
                     }
                     for r in self.results
                 ],
+                "inputs": {
+                    "digest": self.inputs_digest,
+                    "alpha": self.alpha,
+                    "scope": (
+                        "audit settings (environment, version, config, n_tasks, seed, "
+                        "alpha, selected checks), then per task its id and every "
+                        "declared condition prompt and grapevine.rl opening and "
+                        "no-history decision message, JSON-encoded"
+                    ),
+                    "note": (
+                        "A hash detects drift only. It is not evidence that the inputs "
+                        "are correct. Prompts are not stored on the card."
+                    ),
+                },
             }
         )
         return payload
@@ -243,10 +300,21 @@ class ValidityCard:
             lines.append(f"- Config: {rendered}")
         counts = ", ".join(
             f"{len(self.by_status(s))} {s.value}"
-            for s in (Status.FAIL, Status.WARN, Status.PASS, Status.SKIPPED)
+            for s in (Status.FAIL, Status.INCONCLUSIVE, Status.WARN, Status.MEASURED,
+                      Status.PASS, Status.SKIPPED)
             if self.by_status(s)
         )
-        lines += [f"- Checks: {counts}", "", "## Summary", "", "| | Check | Status | Finding |", "|---|---|---|---|"]
+        selected = (
+            "all checks" if self.selected_checks is None
+            else "only " + ", ".join(f"`{c}`" for c in self.selected_checks)
+        )
+        lines += [
+            f"- Checks: {counts}",
+            f"- Outcome: `{self.outcome}` · coverage: `{self.coverage}` ({selected}) · "
+            f"alpha: {self.alpha:g}",
+            f"- Inputs digest: `{(self.inputs_digest or 'none')[:16]}` (detects drift "
+            "only; not evidence of correctness)",
+            "", "## Summary", "", "| | Check | Status | Finding |", "|---|---|---|---|"]
         for result in sorted(self.results, key=lambda r: -r.status.rank):
             summary = result.summary.replace("\n", " ").replace("|", "\\|")
             lines.append(

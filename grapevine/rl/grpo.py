@@ -140,11 +140,9 @@ def prepare(config: RLConfig, *, allow_flagged: bool = False) -> RunContext:
             seeds for ``n_train_tasks``.
     """
     env = make_environment(config.environment, config.environment_config)
-    gate = audit_gate(
-        env, config.reward, n_tasks=config.audit_n_tasks, allow_flagged=allow_flagged
-    )
     split = env.seed_split()
-    assert split is not None  # audit_gate already refused a split-less environment
+    if split is None:
+        raise ValueError(f"{env.name} declares no train/eval seed split")
     if config.n_train_tasks > len(split.train):
         raise ValueError(
             f"n_train_tasks={config.n_train_tasks} exceeds the {len(split.train)} training "
@@ -154,6 +152,10 @@ def prepare(config: RLConfig, *, allow_flagged: bool = False) -> RunContext:
     leaked = [s for s in seeds if s in split.eval or s in split.pilot]
     if leaked:  # cannot happen while SeedSplit refuses overlap; checked anyway
         raise ValueError(f"training seeds include held-out seeds {leaked[:5]}")
+    gate = audit_gate(
+        env, config.reward, n_tasks=config.audit_n_tasks, allow_flagged=allow_flagged,
+        train_seeds=seeds, trainable_agents=config.trainable_agents,
+    )
     return RunContext(config=config, env=env, gate=gate, train_seeds=seeds)
 
 

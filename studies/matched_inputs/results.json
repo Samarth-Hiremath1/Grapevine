@@ -1,0 +1,330 @@
+{
+  "shortcut_replay": {
+    "label": "exploratory replay on saved prompt text; availability, not use",
+    "run": "20261116T091238Z_primary",
+    "arm": "no_communication, objective stated",
+    "role_views": 300,
+    "tasks": 100,
+    "copies_per_view": {
+      "3": 300
+    },
+    "copies_identical": true,
+    "heuristic": "unique option named at least once but less often than the most-named option in the agent's private block; abstain otherwise",
+    "right": 300,
+    "wrong": 0,
+    "abstained": 0,
+    "team_votes": {
+      "gpt-5.6-luna": {
+        "correct": 2,
+        "cast": 300,
+        "teams_correct": 0,
+        "teams": 100
+      },
+      "gpt-6-luna": {
+        "correct": 3,
+        "cast": 300,
+        "teams_correct": 0,
+        "teams": 100
+      },
+      "gpt-4o-mini": {
+        "correct": 37,
+        "cast": 300,
+        "teams_correct": 8,
+        "teams": 100
+      }
+    },
+    "tasks_with_zero_correct_votes": {
+      "gpt-5.6-luna": 98,
+      "gpt-6-luna": 98,
+      "gpt-4o-mini": 70
+    },
+    "tasks_with_zero_correct_votes_in_every_model": 70,
+    "shortcut_right_for_all_three_roles_on_those": 70,
+    "example": {
+      "task_id": "hidden_profile_v2-10000",
+      "gold": "Ellershaw",
+      "votes": {
+        "gpt-5.6-luna": [
+          "Pennisford",
+          "Pennisford",
+          "Pennisford"
+        ],
+        "gpt-6-luna": [
+          "Pennisford",
+          "Pennisford",
+          "Pennisford"
+        ],
+        "gpt-4o-mini": [
+          "Pennisford",
+          "Pennisford",
+          "Pennisford"
+        ]
+      },
+      "picks": [
+        "Ellershaw",
+        "Ellershaw",
+        "Ellershaw"
+      ],
+      "agent0_private_block": "- Waste handling is available within the same district as Ellershaw.\n- A reminder about the walk-round mentioned Pennisford.\n- A minibus was hired for the site visit to Pennisford."
+    }
+  },
+  "venue_matched": {
+    "label": "constructed controls on venue_choice v1; not natural draws, not model results",
+    "seeds": [
+      10000,
+      10500
+    ],
+    "by_role": {
+      "0": {
+        "tasks": 500,
+        "complete": 492,
+        "with_exclusions": 8,
+        "matched": 492,
+        "bound_quarter": 492,
+        "edited_roles_see_a_difference": 1492,
+        "alternatives_built": 1492
+      },
+      "1": {
+        "tasks": 500,
+        "complete": 493,
+        "with_exclusions": 7,
+        "matched": 493,
+        "bound_quarter": 493,
+        "edited_roles_see_a_difference": 1493,
+        "alternatives_built": 1493
+      },
+      "2": {
+        "tasks": 500,
+        "complete": 495,
+        "with_exclusions": 5,
+        "matched": 495,
+        "bound_quarter": 495,
+        "edited_roles_see_a_difference": 1495,
+        "alternatives_built": 1495
+      }
+    },
+    "exclusions_by_reason": {
+      "no_hidden_neutral_for_alternative": 20
+    },
+    "exclusions": [
+      {
+        "task_id": "venue_choice-10071",
+        "agent": 0,
+        "alternative": "Corvane",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10183",
+        "agent": 0,
+        "alternative": "Kestrel",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10199",
+        "agent": 0,
+        "alternative": "Thursby",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10231",
+        "agent": 0,
+        "alternative": "Thursby",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10244",
+        "agent": 0,
+        "alternative": "Brackwell",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10393",
+        "agent": 0,
+        "alternative": "Marchetti",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10401",
+        "agent": 0,
+        "alternative": "Lindholm",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10468",
+        "agent": 0,
+        "alternative": "Quayside",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10025",
+        "agent": 1,
+        "alternative": "Pemberton",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10160",
+        "agent": 1,
+        "alternative": "Kestrel",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10248",
+        "agent": 1,
+        "alternative": "Halloran",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10271",
+        "agent": 1,
+        "alternative": "Pemberton",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10276",
+        "agent": 1,
+        "alternative": "Brackwell",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10301",
+        "agent": 1,
+        "alternative": "Thursby",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10465",
+        "agent": 1,
+        "alternative": "Corvane",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10025",
+        "agent": 2,
+        "alternative": "Brackwell",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10070",
+        "agent": 2,
+        "alternative": "Vexley",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10231",
+        "agent": 2,
+        "alternative": "Lindholm",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10418",
+        "agent": 2,
+        "alternative": "Halloran",
+        "reason": "no_hidden_neutral_for_alternative"
+      },
+      {
+        "task_id": "venue_choice-10486",
+        "agent": 2,
+        "alternative": "Vexley",
+        "reason": "no_hidden_neutral_for_alternative"
+      }
+    ],
+    "negative_control": {
+      "constructed": 1480,
+      "excluded": 0,
+      "target_input_unchanged": 1480,
+      "another_role_input_changed": 1480,
+      "answer_unchanged": 1480,
+      "helper_status": {
+        "unbalanced": 1480
+      }
+    },
+    "edits_where_every_edited_role_sees_a_difference": 4480,
+    "example": {
+      "task_id": "venue_choice-10000",
+      "target_agent": 0,
+      "options": [
+        "Marchetti",
+        "Pemberton",
+        "Halloran",
+        "Yardley"
+      ],
+      "original_winner": "Yardley",
+      "alternatives": [
+        {
+          "winner": "Marchetti",
+          "edited": [
+            {
+              "unit_id": "u047",
+              "holder": 1,
+              "before": "Yardley can host the poster session in one open hall according to last year's organisers.",
+              "after": "Yardley is in the contact list for venue managers according to last year's organisers."
+            },
+            {
+              "unit_id": "u032",
+              "holder": 1,
+              "before": "Marchetti is in the contact list for venue managers according to last year's organisers.",
+              "after": "Marchetti can host the poster session in one open hall according to last year's organisers."
+            }
+          ]
+        },
+        {
+          "winner": "Pemberton",
+          "edited": [
+            {
+              "unit_id": "u047",
+              "holder": 1,
+              "before": "Yardley can host the poster session in one open hall according to last year's organisers.",
+              "after": "Yardley appears on the shortlist sent to the committee according to last year's organisers."
+            },
+            {
+              "unit_id": "u037",
+              "holder": 1,
+              "before": "Pemberton appears on the shortlist sent to the committee according to last year's organisers.",
+              "after": "Pemberton can host the poster session in one open hall according to last year's organisers."
+            }
+          ]
+        },
+        {
+          "winner": "Halloran",
+          "edited": [
+            {
+              "unit_id": "u047",
+              "holder": 1,
+              "before": "Yardley can host the poster session in one open hall according to last year's organisers.",
+              "after": "Yardley appears on the shortlist sent to the committee."
+            },
+            {
+              "unit_id": "u041",
+              "holder": 1,
+              "before": "Halloran appears on the shortlist sent to the committee.",
+              "after": "Halloran can host the poster session in one open hall according to last year's organisers."
+            }
+          ]
+        }
+      ],
+      "excluded": [],
+      "helper": {
+        "role": "agent 0",
+        "status": "matched",
+        "ok": true,
+        "n_variants": 4,
+        "reasons": [],
+        "counts": {
+          "incomplete_construction": 0,
+          "wrong_oracle": 0,
+          "changed_visible_input": 0,
+          "unbalanced": 0
+        },
+        "answers": {
+          "variant-0": "Yardley",
+          "variant-1": "Marchetti",
+          "variant-2": "Pemberton",
+          "variant-3": "Halloran"
+        },
+        "accuracy_bound": 0.25,
+        "balanced": true,
+        "failure_example": null
+      }
+    }
+  }
+}

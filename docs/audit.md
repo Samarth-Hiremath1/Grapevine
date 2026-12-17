@@ -385,6 +385,27 @@ shortcut, and every `no_communication` cell has to be read as what these models
 chose to do, not what the task allowed. A successor environment that closes the
 gap would be new work under a new family name, with its own pre-registration.
 
+### A3. Two checks read one task, and nothing read the prompts for an answer key
+
+*2026-12-17, found by an external review with planted mutants; reproduced on
+`6cba4e5`. Severity: **Limiting** for every card produced before v0.3: no
+committed number changes, but the `objective` and `condition_diff` rows on those
+cards describe one task, not the batch.*
+
+`check_objective` and `check_condition_diff` built conditions for
+`ctx.tasks[0]` only. A `venue_choice` variant that removes the scoring rule from
+every prompt after seed 0 produced a card byte-identical to the clean one, with
+the same hash, as did a variant that appends `Correct answer: <gold>` to every
+prompt of every arm: no check read prompt text for an answer key.
+
+**What changed.** Both checks now run on every audited task and report counts
+and affected task ids. A new check, `answer_disclosure`, reads every declared
+prompt and the opening and no-history decision messages that `grapevine.rl`
+actually sends, and fails on a line that keys the gold option as the answer.
+What it detects is stated on each card; paraphrased disclosures are not. The
+card records a digest of the rendered inputs, which detects drift and is not
+evidence of correctness. `tests/test_audit_scope.py` holds the mutants.
+
 ---
 
 ## Could not check

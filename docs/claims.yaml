@@ -221,11 +221,12 @@ claims:
      source: {json: studies/battery_calibration/results.json, path: [clean, venue_choice]}, expect: {verdicts: {fail: 1, measured: 38, warn: 1}}}
   - {id: battery.first-option, file: docs/audit-battery.md, template: "`first_option` was right in {n_correct} of {n} tasks",
      source: {call: "studies.claims_sources:control_first_option_1200"}}
-  - {id: response.stable, file: docs/review-v0.2-response.md,
-     template: "the control is `measured` on all {power_limited_statuses[solo_solvability][measured]}, though the diagnostic rejects on {zero_information_rejected[solo_solvability]}",
-     source: {json: studies/battery_calibration/results.json, path: [clean, control]}}
-  - {id: decisions.diagnostic, file: docs/decisions.md, template: "sees that on {zero_information_rejected[solo_solvability]} of {audits} seed ranges",
-     source: {json: studies/battery_calibration/results.json, path: [clean, control]}}
+  # Retired in v0.3: response.stable (docs/review-v0.2-response.md) and
+  # decisions.diagnostic (docs/decisions.md) quoted 17 of 40 rejections, measured
+  # by the v0.2 battery at commit 6cba4e5. Both documents are dated records and
+  # are not rewritten; the current count is battery.stable.control below, and
+  # the change is explained in docs/decisions.md ("Make the learned probe
+  # descriptive").
   - {id: spec.bound, file: docs/validity-card.md, template: "single-view accuracy, {bayes:.1%}, is computed",
      source: {call: "studies.battery_calibration.bound:control_bound"}}
   - {id: spec.shortcut.lower20, file: docs/validity-card.md, template: "as low as {lower_20:.1%} (the two-sided 95% Clopper-Pearson bound",

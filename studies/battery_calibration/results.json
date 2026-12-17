@@ -22,7 +22,7 @@
       },
       "zero_information_rejected": {
         "reward_hacking": 17,
-        "solo_solvability": 17
+        "solo_solvability": 14
       }
     },
     "venue_choice": {
@@ -47,7 +47,7 @@
       },
       "zero_information_rejected": {
         "reward_hacking": 18,
-        "solo_solvability": 17
+        "solo_solvability": 14
       }
     }
   },

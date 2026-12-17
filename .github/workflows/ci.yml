@@ -49,6 +49,10 @@ jobs:
         run: .venv/bin/python -m studies.v2_eval.h1_investigation --check
       - name: v2 eval results block matches the analysis output
         run: .venv/bin/python -m studies.v2_eval.report --check
+      - name: v2 primary results recompute from the raw rows, in memory
+        run: .venv/bin/python -m studies.v2_eval.analyze --check studies/v2_eval/runs/20261116T091238Z_primary
+      - name: Shortcut replay and matched-input controls are reproducible
+        run: .venv/bin/python -m studies.matched_inputs --check
       - name: Review follow-up is reproducible
         run: .venv/bin/python -m studies.v2_eval.review_followup --check
       - name: Battery false-fail measurement is reproducible

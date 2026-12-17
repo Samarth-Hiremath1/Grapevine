@@ -171,6 +171,13 @@ def make_environment(name: str, overrides: Mapping[str, Any] | None = None) -> E
     return HiddenProfileV2(HiddenProfileV2Config(**overrides))
 
 
+def _positive_int(value: Any, name: str) -> int:
+    """``value`` as a positive int, refusing bools, fractions and non-numbers."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{name} must be a positive integer, got {value!r}")
+    return value
+
+
 def load_config(path: str | Path) -> RLConfig:
     """Load and validate a training config.
 
@@ -245,19 +252,21 @@ def load_config(path: str | Path) -> RLConfig:
     audit_block = dict(data.get("audit") or {})
     if set(audit_block) - {"n_tasks"}:
         raise ValueError(f"unknown audit keys {sorted(set(audit_block) - {'n_tasks'})}")
+    n_train_tasks = _positive_int(env_block.get("n_train_tasks", 64), "environment.n_train_tasks")
+    audit_n_tasks = _positive_int(audit_block.get("n_tasks", 200), "audit.n_tasks")
 
     return RLConfig(
         model=model_name,
         environment=str(env_block["name"]),
         environment_config=dict(env_block.get("config") or {}),
-        n_train_tasks=int(env_block.get("n_train_tasks", 64)),
+        n_train_tasks=n_train_tasks,
         trainable_agents=trainable,
         partners=partners,
         reward=RewardConfig.from_mapping(data.get("reward")),
         rollout=rollout,
         lora=lora,
         grpo=grpo,
-        audit_n_tasks=int(audit_block.get("n_tasks", 200)),
+        audit_n_tasks=audit_n_tasks,
         seed=int(data.get("seed", 0)),
         output_dir=str(data.get("output_dir", "runs/rl")),
         save_policy=bool(data.get("save_policy", False)),
