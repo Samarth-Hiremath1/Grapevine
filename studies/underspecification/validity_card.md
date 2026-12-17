@@ -3,7 +3,7 @@
 ❌ **FAIL** — this environment does not measure what it claims. A coordination result from it would not mean what it says.
 
 - Tasks audited: **200**, seeds 1000–1199
-- Grapevine: `0.2.0` · card hash: `f05f619494d18758`
+- Grapevine: `0.3.0` · card hash: `f05f619494d18758`
 - Config: `n_agents=3`, `n_distractors=4`, `n_options=4`, `n_private_facts_per_agent=2`, `n_shared_facts=6`
 - Checks: 3 fail, 4 warn, 1 measured, 6 pass
 - Outcome: `fail` · coverage: `full` (all checks) · alpha: 0.05

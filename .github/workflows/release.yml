@@ -1,7 +1,7 @@
 name: Release
 
-# Not triggered in v0.2. It runs only when a tag like `v0.2.0` is pushed, and
-# the publish job additionally needs, set up by the maintainer on GitHub and on
+# Triggered only when a tag like `v0.3.0` is pushed; nothing else starts it. The
+# publish job additionally needs, set up by the maintainer on GitHub and on
 # PyPI and not by this file:
 #   - a GitHub environment named `pypi` (ideally with a required reviewer);
 #   - a PyPI trusted publisher for project `grapevine-mas`, this repository,

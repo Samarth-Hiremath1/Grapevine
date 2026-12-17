@@ -157,7 +157,7 @@ jobs:
           uv venv /tmp/wheel-env
           uv pip install --python /tmp/wheel-env/bin/python dist/*.whl
           cd /tmp
-          /tmp/wheel-env/bin/python -c "import grapevine; assert grapevine.__version__ == '0.2.0'"
+          /tmp/wheel-env/bin/python -c "import grapevine; assert grapevine.__version__ == '0.3.0'"
           /tmp/wheel-env/bin/grapevine envs
           for example in "$GITHUB_WORKSPACE"/examples/[0-9][0-9]_*.py; do
             /tmp/wheel-env/bin/python "$example" > /dev/null

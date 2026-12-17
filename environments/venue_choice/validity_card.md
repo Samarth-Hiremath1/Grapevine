@@ -3,7 +3,7 @@
 📏 **PASS, ADVANTAGE MEASURED** — no confirmed validity failure. What one agent, or a team that does not pool, can do is measured below; read those numbers, not this line, to judge how distributed the task is.
 
 - Tasks audited: **200**, seeds 0–199
-- Grapevine: `0.2.0` · card hash: `61c7f1cf1ee06268`
+- Grapevine: `0.3.0` · card hash: `61c7f1cf1ee06268`
 - Checks: 2 measured, 12 pass
 - Outcome: `no_failure` · coverage: `full` (all checks) · alpha: 0.05
 - Inputs digest: `b81b1180780668c2` (detects drift only; not evidence of correctness)

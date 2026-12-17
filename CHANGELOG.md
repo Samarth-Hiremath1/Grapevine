@@ -59,6 +59,16 @@ merged to `main` but never tagged or published.
   byte for byte.
 - Licensed under Apache-2.0, with a NOTICE file in both distributions. Earlier
   MIT-licensed snapshots are unchanged.
+- The README leads with the question, a key-free demo, a snippet for checking
+  your own data and the limit of what it shows. The v0 and v0.2 narratives
+  moved, unchanged, to `studies/underspecification/README.md` and
+  `studies/v2_eval/README.md`.
+- New technical note, `docs/notes/can-one-agent-solve-it.md`; every number in
+  it is registered in `docs/claims.yaml`.
+- The Stasser & Titus (1985) citation is verified (`docs/related-work.md`);
+  Goyal et al. (2017) and SILO-BENCH added.
+- `launch/release-checklist.md` describes the v0.3.0 steps; `CLAUDE.md` rule 10
+  names the current branch.
 
 ## [0.2.0] — merged, never tagged or published
 

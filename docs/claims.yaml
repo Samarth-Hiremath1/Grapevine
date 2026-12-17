@@ -22,84 +22,84 @@ v2_pilot: &v2pilot studies/v2_eval/runs/20261116T074017Z_pilot/manifest.json
 
 claims:
   # --- README: the v0 study -------------------------------------------------
-  - {id: readme.v0.headline.A, file: README.md, template: "dropped accuracy from {accuracy:.1%}",
+  - {id: readme.v0.headline.A, file: studies/underspecification/README.md, template: "dropped accuracy from {accuracy:.1%}",
      source: {json: *v0, path: [no_rule, A]}}
-  - {id: readme.v0.headline.B, file: README.md, template: "to {accuracy:.1%}, and it stayed",
+  - {id: readme.v0.headline.B, file: studies/underspecification/README.md, template: "to {accuracy:.1%}, and it stayed",
      source: {json: *v0, path: [no_rule, B]}}
-  - {id: readme.v0.headline.B-rule, file: README.md, template: "at {accuracy:.0%} even when the task was stated",
+  - {id: readme.v0.headline.B-rule, file: studies/underspecification/README.md, template: "at {accuracy:.0%} even when the task was stated",
      source: {json: *v0, path: [rule, B]}}
-  - {id: readme.v0.headline.C-rule, file: README.md, template: "teams scored {correct}/{n} and",
+  - {id: readme.v0.headline.C-rule, file: studies/underspecification/README.md, template: "teams scored {correct}/{n} and",
      source: {json: *v0, path: [rule, C]}}
-  - {id: readme.v0.headline.D-rule, file: README.md, template: "and {correct}/{n}, the same",
+  - {id: readme.v0.headline.D-rule, file: studies/underspecification/README.md, template: "and {correct}/{n}, the same",
      source: {json: *v0, path: [rule, D]}}
-  - {id: readme.v0.table.A, file: README.md, template: "| A. one agent, all facts | {correct}/{n} · {accuracy:.1%} |",
+  - {id: readme.v0.table.A, file: studies/underspecification/README.md, template: "| A. one agent, all facts | {correct}/{n} · {accuracy:.1%} |",
      source: {json: *v0, path: [no_rule, A]}}
-  - {id: readme.v0.table.A-rule, file: README.md, template: "original prompt {correct}/{n} · {accuracy:.0%}",
+  - {id: readme.v0.table.A-rule, file: studies/underspecification/README.md, template: "original prompt {correct}/{n} · {accuracy:.0%}",
      source: {json: *v0, path: [rule, A]}}
-  - {id: readme.v0.table.A-matched-rule, file: README.md, template: "matched prompt {correct}/{n} · {accuracy:.0%}",
+  - {id: readme.v0.table.A-matched-rule, file: studies/underspecification/README.md, template: "matched prompt {correct}/{n} · {accuracy:.0%}",
      source: {json: *v0, path: [rule, "A (matched)"]}}
-  - {id: readme.v0.table.B, file: README.md, template: "| B. three agents, no talking | {correct}/{n} · {accuracy:.1%} |",
+  - {id: readme.v0.table.B, file: studies/underspecification/README.md, template: "| B. three agents, no talking | {correct}/{n} · {accuracy:.1%} |",
      source: {json: *v0, path: [no_rule, B]}}
-  - {id: readme.v0.table.B-rule, file: README.md, template: "no talking | 1/200 · 0.5% | {correct}/{n} · {accuracy:.0%} |",
+  - {id: readme.v0.table.B-rule, file: studies/underspecification/README.md, template: "no talking | 1/200 · 0.5% | {correct}/{n} · {accuracy:.0%} |",
      source: {json: *v0, path: [rule, B]}}
-  - {id: readme.v0.table.C, file: README.md, template: "| C. three agents, told to share | {correct}/{n} · {accuracy:.1%} |",
+  - {id: readme.v0.table.C, file: studies/underspecification/README.md, template: "| C. three agents, told to share | {correct}/{n} · {accuracy:.1%} |",
      source: {json: *v0, path: [no_rule, C]}}
-  - {id: readme.v0.table.C-rule, file: README.md, template: "told to share | 134/200 · 67.0% | {correct}/{n} · {accuracy:.0%} |",
+  - {id: readme.v0.table.C-rule, file: studies/underspecification/README.md, template: "told to share | 134/200 · 67.0% | {correct}/{n} · {accuracy:.0%} |",
      source: {json: *v0, path: [rule, C]}}
-  - {id: readme.v0.table.D, file: README.md, template: "| D. three agents, neutral prompt | {correct}/{n} · {accuracy:.1%} |",
+  - {id: readme.v0.table.D, file: studies/underspecification/README.md, template: "| D. three agents, neutral prompt | {correct}/{n} · {accuracy:.1%} |",
      source: {json: *v0, path: [no_rule, D]}}
-  - {id: readme.v0.table.D-rule, file: README.md, template: "neutral prompt | 111/200 · 55.5% | {correct}/{n} · {accuracy:.0%} |",
+  - {id: readme.v0.table.D-rule, file: studies/underspecification/README.md, template: "neutral prompt | 111/200 · 55.5% | {correct}/{n} · {accuracy:.0%} |",
      source: {json: *v0, path: [rule, D]}}
-  - {id: readme.v0.C-over-D, file: README.md,
+  - {id: readme.v0.C-over-D, file: studies/underspecification/README.md,
      template: "C over D was {mean!p:+.1f} points [{ci95[0]!p:+.1f}, {ci95[1]!p:+.1f}] without the task",
      source: {json: *v0, path: [within_no_rule, C-D]}}
-  - {id: readme.v0.C-over-D-rule, file: README.md,
+  - {id: readme.v0.C-over-D-rule, file: studies/underspecification/README.md,
      template: "and {mean!p:+.1f} [{ci95[0]!p:.1f}, {ci95[1]!p:+.1f}] with it",
      source: {json: *v0, path: [within_rule, C-D]}}
-  - {id: readme.v0.A-minus-C, file: README.md, template: "still trailed A by {mean!p:.1f} points",
+  - {id: readme.v0.A-minus-C, file: studies/underspecification/README.md, template: "still trailed A by {mean!p:.1f} points",
      source: {json: *v0, path: [within_no_rule, A-C]}}
-  - {id: readme.v0.asked, file: README.md, template: "({asked_for_criteria} of {n} C episodes)",
+  - {id: readme.v0.asked, file: studies/underspecification/README.md, template: "({asked_for_criteria} of {n} C episodes)",
      source: {json: *v0, path: [no_rule, C]}}
-  - {id: readme.v0.C-same-seeds, file: README.md, template: "took C from {correct}/{n} to",
+  - {id: readme.v0.C-same-seeds, file: studies/underspecification/README.md, template: "took C from {correct}/{n} to",
      source: {json: *v0, path: [no_rule_seeds_1000_1099, C]}}
-  - {id: readme.v0.C-rule-after, file: README.md, template: "to {correct}/{n} on the same tasks",
+  - {id: readme.v0.C-rule-after, file: studies/underspecification/README.md, template: "to {correct}/{n} on the same tasks",
      source: {json: *v0, path: [rule, C]}}
-  - {id: readme.v0.asked-rule, file: README.md, template: "requests fell to {asked_for_criteria} of {n}",
+  - {id: readme.v0.asked-rule, file: studies/underspecification/README.md, template: "requests fell to {asked_for_criteria} of {n}",
      source: {json: *v0, path: [rule, C]}}
-  - {id: readme.v0.layout.C, file: README.md, template: "to beat A ({correct} and",
+  - {id: readme.v0.layout.C, file: studies/underspecification/README.md, template: "to beat A ({correct} and",
      source: {json: *v0, path: [rule, C]}}
-  - {id: readme.v0.layout.D, file: README.md, template: "and {correct} against",
+  - {id: readme.v0.layout.D, file: studies/underspecification/README.md, template: "and {correct} against",
      source: {json: *v0, path: [rule, D]}}
-  - {id: readme.v0.layout.A, file: README.md, template: "against {correct}). A's prompt",
+  - {id: readme.v0.layout.A, file: studies/underspecification/README.md, template: "against {correct}). A's prompt",
      source: {json: *v0, path: [rule, A]}}
-  - {id: readme.v0.layout.A-matched, file: README.md, template: "Given the same layout, A scored {correct}/{n}.",
+  - {id: readme.v0.layout.A-matched, file: studies/underspecification/README.md, template: "Given the same layout, A scored {correct}/{n}.",
      source: {json: *v0, path: [rule, "A (matched)"]}}
-  - {id: readme.v0.position.first, file: README.md, template: "(C: {accuracy:.0%} at the first position",
+  - {id: readme.v0.position.first, file: studies/underspecification/README.md, template: "(C: {accuracy:.0%} at the first position",
      source: {json: *v0, path: [position_effect, no_rule, C, "0"]}}
-  - {id: readme.v0.position.last, file: README.md, template: "{accuracy:.0%} at the last)",
+  - {id: readme.v0.position.last, file: studies/underspecification/README.md, template: "{accuracy:.0%} at the last)",
      source: {json: *v0, path: [position_effect, no_rule, C, "3"]}}
-  - {id: readme.v0.D-parse-failures, file: README.md, template: "Condition D's {parse_failures} parse failures",
+  - {id: readme.v0.D-parse-failures, file: studies/underspecification/README.md, template: "Condition D's {parse_failures} parse failures",
      source: {json: *v0, path: [no_rule, D]}}
-  - {id: readme.v0.shortcut.intro, file: README.md, template: "shortcut that solves {n_correct} of {n} tasks",
+  - {id: readme.v0.shortcut.intro, file: studies/underspecification/README.md, template: "shortcut that solves {n_correct} of {n} tasks",
      source: {json: *v0card, path: [results, 3, detail, shortcuts, 0]}}
-  - {id: readme.v0.shortcut.limitations, file: README.md, template: "counting name mentions solves {n_correct} of {n}",
+  - {id: readme.v0.shortcut.limitations, file: studies/underspecification/README.md, template: "counting name mentions solves {n_correct} of {n}",
      source: {json: *v0card, path: [results, 3, detail, shortcuts, 0]}}
-  - {id: readme.v0.one-pattern, file: README.md, template: "All {n_tasks} tasks share one support pattern",
+  - {id: readme.v0.one-pattern, file: studies/underspecification/README.md, template: "All {n_tasks} tasks share one support pattern",
      source: {json: *v0card, path: [results, 6, detail]}, expect: {distinct_support_patterns: 1}}
-  - {id: readme.v0.prompt-freeze, file: README.md, template: "{digests} digests covering all {episodes:,}",
+  - {id: readme.v0.prompt-freeze, file: studies/underspecification/README.md, template: "{digests} digests covering all {episodes:,}",
      source: {call: "studies.claims_sources:v0_prompt_freeze"}}
 
   # --- README and home page: the v0.2 eval ------------------------------------
-  - {id: readme.v2.cost, file: README.md, template: "call; ${value:.2f} for the run",
+  - {id: readme.v2.cost, file: studies/v2_eval/README.md, template: "call; ${value:.2f} for the run",
      source: {json: *v2p, path: total_cost_usd}}
   - {id: index.v2.cost, file: docs/index.md, template: "Run once, ${value:.2f}",
      source: {json: *v2p, path: total_cost_usd}}
-  - {id: readme.v2.tasks, file: README.md, template: "Three models, {n} held-out tasks",
+  - {id: readme.v2.tasks, file: studies/v2_eval/README.md, template: "Three models, {n} held-out tasks",
      source: {json: *v2r, path: [cells, gpt-5.6-luna, full_info/stated]}}
-  - {id: readme.v2.h3.5.6, file: README.md,
+  - {id: readme.v2.h3.5.6, file: studies/v2_eval/README.md,
      template: "within {mean_difference!p:.0f} points of one agent holding every fact (95% interval [{ci95[0]!p:+.0f}, {ci95[1]!p:+.0f}])",
      source: {json: *v2r, path: [contrasts, gpt-5.6-luna, "full_info - communication, stated"]}}
-  - {id: readme.v2.h4.4o, file: README.md, template: "`gpt-4o-mini` scored {correct}/{n} with every fact",
+  - {id: readme.v2.h4.4o, file: studies/v2_eval/README.md, template: "`gpt-4o-mini` scored {correct}/{n} with every fact",
      source: {json: *v2r, path: [cells, gpt-4o-mini, full_info/stated]}}
 
   # --- studies/v2_eval/README.md ----------------------------------------------
@@ -233,6 +233,67 @@ claims:
      source: {call: "studies.claims_sources:shortcut_rule_bounds"}}
   - {id: spec.shortcut.lower200, file: docs/validity-card.md, template: "at 200 commitments, {lower_200:.1%})",
      source: {call: "studies.claims_sources:shortcut_rule_bounds"}}
+  # --- README and the technical note: matched inputs (v0.3) -------------------
+  - {id: readme.mi.rule, file: README.md, template: "is right on {right} of {role_views} role views",
+     source: {json: &mi studies/matched_inputs/results.json, path: shortcut_replay}}
+  - {id: readme.mi.votes.gpt-5.6-luna, file: README.md, template: "were\nright {correct}/{cast}, 3/300",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-5.6-luna]}}
+  - {id: readme.mi.votes.gpt-6-luna, file: README.md, template: "right 2/300, {correct}/{cast} and",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-6-luna]}}
+  - {id: readme.mi.votes.gpt-4o-mini, file: README.md, template: "and {correct}/{cast}\ntimes. The answer",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-4o-mini]}}
+  - {id: note.mi.votes.gpt-5.6-luna, file: docs/notes/can-one-agent-solve-it.md, template: "were right {correct}/{cast}, 3/300",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-5.6-luna]}}
+  - {id: note.mi.votes.gpt-6-luna, file: docs/notes/can-one-agent-solve-it.md, template: "right 2/300, {correct}/{cast} and",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-6-luna]}}
+  - {id: note.mi.votes.gpt-4o-mini, file: docs/notes/can-one-agent-solve-it.md, template: "and\n{correct}/{cast} times",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-4o-mini]}}
+  - {id: note.mi.teams.gpt-5.6-luna, file: docs/notes/can-one-agent-solve-it.md, template: "right on {teams_correct}/{teams}, 0/100",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-5.6-luna]}}
+  - {id: note.mi.teams.gpt-6-luna, file: docs/notes/can-one-agent-solve-it.md, template: "0/100, {teams_correct}/{teams} and",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-6-luna]}}
+  - {id: note.mi.teams.gpt-4o-mini, file: docs/notes/can-one-agent-solve-it.md, template: "and {teams_correct}/{teams} tasks",
+     source: {json: *mi, path: [shortcut_replay, team_votes, gpt-4o-mini]}}
+  - {id: readme.mi.role0, file: README.md, template: "That works for {complete}, 493",
+     source: {json: *mi, path: [venue_matched, by_role, "0"]}}
+  - {id: readme.mi.role1, file: README.md, template: "492, {complete} and",
+     source: {json: *mi, path: [venue_matched, by_role, "1"]}}
+  - {id: readme.mi.role2, file: README.md, template: "and {complete} of {tasks}",
+     source: {json: *mi, path: [venue_matched, by_role, "2"]}}
+  - {id: note.mi.role0, file: docs/notes/can-one-agent-solve-it.md, template: "succeeds for {complete}, 493",
+     source: {json: *mi, path: [venue_matched, by_role, "0"]}}
+  - {id: note.mi.role1, file: docs/notes/can-one-agent-solve-it.md, template: "492, {complete} and",
+     source: {json: *mi, path: [venue_matched, by_role, "1"]}}
+  - {id: note.mi.role2, file: docs/notes/can-one-agent-solve-it.md, template: "and {complete} of {tasks}",
+     source: {json: *mi, path: [venue_matched, by_role, "2"]}}
+  - {id: note.mi.rule, file: docs/notes/can-one-agent-solve-it.md,
+     template: "Over all {role_views} distinct role views",
+     source: {json: *mi, path: shortcut_replay}}
+  - {id: note.mi.rule-right, file: docs/notes/can-one-agent-solve-it.md,
+     template: "the rule is right\n{right} times, wrong {wrong} times",
+     source: {json: *mi, path: shortcut_replay}}
+  - {id: note.mi.exclusions, file: docs/notes/can-one-agent-solve-it.md,
+     template: "The {no_hidden_neutral_for_alternative} exclusions share one reason",
+     source: {json: *mi, path: [venue_matched, exclusions_by_reason]}}
+  - {id: note.mi.negative, file: docs/notes/can-one-agent-solve-it.md,
+     template: "in all {another_role_input_changed:,} groups",
+     source: {json: *mi, path: [venue_matched, negative_control]}}
+  - {id: note.mi.negative-helper, file: docs/notes/can-one-agent-solve-it.md,
+     template: "reports all {helper_status[unbalanced]:,} as `unbalanced`",
+     source: {json: *mi, path: [venue_matched, negative_control]}}
+  - {id: note.silo.pairs, file: docs/notes/can-one-agent-solve-it.md,
+     template: "For {pairs} roles, editing one",
+     source: {json: &silo studies/matched_inputs/silo_results.json}}
+  - {id: note.silo.decisive, file: docs/notes/can-one-agent-solve-it.md,
+     template: "The other {locally_decisive} roles hold",
+     source: {json: *silo}}
+  - {id: note.venue.probe, file: docs/notes/can-one-agent-solve-it.md,
+     template: "learned probe at {accuracy:.1%} [{ci95[0]:.1%}, {ci95[1]:.1%}]",
+     source: {json: environments/venue_choice/validity_card.json, path: [results, 1, detail, probes, 18]},
+     expect: {probe: learned_from_view_ranks, n: 100}}
+  - {id: note.venue.bound, file: docs/notes/can-one-agent-solve-it.md,
+     template: "single-view accuracy is {bayes:.1%}",
+     source: {call: "studies.battery_calibration.bound:control_bound"}}
   # --- Spend ------------------------------------------------------------------
   - {id: progress.spend, file: docs/PROGRESS.md, template: "**Spend:** ${value:.4f} cumulative. $0.00 this step.",
      source: {call: "studies.v2_eval.run:committed_spend"}}

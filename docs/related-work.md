@@ -7,8 +7,12 @@ identifier and version. An entry that could not be checked says **UNVERIFIED**.
 ## The phenomenon
 
 **Hidden profiles in human groups.** Stasser, G., & Titus, W. (1985). Pooling of
-unshared information in group decision making. *Journal of Personality and
-Social Psychology*, 48(6), 1467–1478. **UNVERIFIED**: no copy was consulted.
+unshared information in group decision making: Biased information sampling
+during discussion. *Journal of Personality and Social Psychology*, 48(6),
+1467–1478. doi:10.1037/0022-3514.48.6.1467. Verified on 2026-12-17 against the
+article's first page and the Crossref record for that DOI; not vendored.
+(Earlier entries marked this citation UNVERIFIED; those dated records are kept
+as they were.)
 The paradigm every environment here is built on: shared evidence favours one
 option, the evidence for the right one is split across members, and groups pick
 the wrong one.
@@ -77,3 +81,22 @@ Moral, A., & Paniego Blanco, S. *TRL: Transformers Reinforcement Learning.*
 Software, first released 2020-03-27, https://github.com/huggingface/trl — as
 given in the repository's `CITATION.cff`. Grapevine pins TRL 1.18
 (`docs/v0.2-plan.md`).
+
+## Matched inputs
+
+**Balanced pairs.** Goyal, Y., Khot, T., Summers-Stay, D., Batra, D., & Parikh,
+D. *Making the V in VQA Matter: Elevating the Role of Image Understanding in
+Visual Question Answering.* arXiv:1612.00837, v3 (15 May 2017), fetched
+2026-12-17. Pairs each question with a similar image that gives a different
+answer, so a model reading only the question cannot exceed chance on the pair.
+`grapevine.matched` applies the same idea with one agent's prompt in place of
+the question and the other agents' information in place of the image.
+
+**SILO-BENCH.** Zhang et al. *Silo-Bench: A Scalable Environment for Evaluating
+Distributed Coordination in Multi-Agent LLM Systems.* arXiv:2603.01045 (1 March
+2026), fetched 2026-12-17. Its code, at
+`github.com/jwyjohn/acl26-silo-bench` commit
+`e74127782ed1c42fff474249961f022c063d76f2`, is the external example in
+[the technical note](notes/can-one-agent-solve-it.md); nothing from it is
+copied here, and its input files are pinned by SHA-256 in
+`studies/matched_inputs/silo.py`.

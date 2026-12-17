@@ -1,7 +1,7 @@
 [project]
 # Distribution name on PyPI; the import name is `grapevine` (docs/decisions.md).
 name = "grapevine-mas"
-version = "0.2.0"
+version = "0.3.0"
 description = "Check whether a multi-agent LLM eval or RL environment measures coordination, before you trust a result from it."
 readme = "README.md"
 requires-python = ">=3.11"

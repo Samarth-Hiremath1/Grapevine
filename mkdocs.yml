@@ -66,6 +66,7 @@ nav:
   - RL and GRPO: rl.md
   - API reference: api.md
   - Related work: related-work.md
+  - "Note: can one agent solve my benchmark?": notes/can-one-agent-solve-it.md
   - Case studies:
       - "v0: the audit that started it": audit.md
       - "v0: assumption ledger": assumptions.md

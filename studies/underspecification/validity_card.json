@@ -13,7 +13,7 @@
   "seed": 1000,
   "alpha": 0.05,
   "selected_checks": null,
-  "grapevine_version": "0.2.0",
+  "grapevine_version": "0.3.0",
   "verdict": "fail",
   "outcome": "fail",
   "coverage": "full",

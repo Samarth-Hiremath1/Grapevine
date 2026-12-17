@@ -751,3 +751,16 @@ Worktree `../grapevine-release-prep`, branch `release-prep/v0.3` off `main`
   checks.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-17 — v0.3 release prep: README, note, citations, version
+
+- Done: README rewritten around the question, with a key-free demo, a tested
+  own-data snippet and the limit; the v0 and v0.2 narratives moved unchanged to
+  their study READMEs. Technical note `docs/notes/can-one-agent-solve-it.md`,
+  every number registered. Stasser & Titus verified; Goyal et al. and
+  SILO-BENCH cited. Version 0.3.0; cards regenerated (only the version line
+  changed). Release checklist and `CLAUDE.md` rule 10 brought up to date.
+- Next, Samarth's: review the branch; push and open the PR only with approval;
+  the `v0.3.0` tag starts `release.yml`.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.

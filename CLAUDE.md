@@ -51,8 +51,10 @@ faster. They apply to anyone working in this repository, human or model.
    cost estimate is shown and approved before any paid run. No GPU jobs. If a
    key is missing, write the plan and stop; never simulate the run.
 
-10. **Git.** Work on `v0.2`. Do not push to `main`, force-push, publish to
-    PyPI, create a release or post anywhere. Prepare the change; Samarth
+10. **Git.** Work on a release-prep branch cut from `main` (for v0.3,
+    `release-prep/v0.3`). Do not push to `main`, force-push, publish to PyPI,
+    tag, create a release or post anywhere. A `v*` tag starts
+    `.github/workflows/release.yml`. Prepare the change; Samarth
     executes it.
 
 11. **If a result looks too good, audit it before reporting it.** C scoring
