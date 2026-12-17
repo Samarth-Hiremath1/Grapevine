@@ -711,3 +711,10 @@ and 3.13, `docs`, `package` and `rl-smoke`.
   the trusted publisher, the `pypi` environment and its own approval.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-17 — Apache License 2.0
+
+The license, package metadata, citation and contribution terms now use
+Apache-2.0. The source distribution includes the copyright notice. Earlier
+MIT-licensed snapshots are unchanged. No API calls or training runs were
+needed. Check the license files in both distributions before release.

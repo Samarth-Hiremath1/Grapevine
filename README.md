@@ -326,4 +326,4 @@ source, is [`docs/related-work.md`](https://github.com/Samarth-Hiremath1/Grapevi
 
 ## License
 
-MIT, see [LICENSE](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/LICENSE).
+Grapevine is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/LICENSE).

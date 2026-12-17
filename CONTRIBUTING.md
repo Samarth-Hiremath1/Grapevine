@@ -74,5 +74,5 @@ Open an issue. For a flaw in an environment or a check, the most useful report
 is a seed and the command that shows it. For a security issue, see
 [`SECURITY.md`](SECURITY.md).
 
-By contributing you agree that your contribution is licensed under the MIT
-License, and that you will follow the [code of conduct](CODE_OF_CONDUCT.md).
+By contributing, you agree to license your contribution under the Apache
+License, Version 2.0 and to follow the [code of conduct](CODE_OF_CONDUCT.md).
