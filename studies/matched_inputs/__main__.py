@@ -58,8 +58,11 @@ def render(result: dict[str, Any]) -> str:
               f"read from prompt text alone, is right {s['right']} times, wrong {s['wrong']}, "
               f"abstains {s['abstained']}. Solo votes cast by the models were correct "
               + ", ".join(f"{m} {c['correct']}/{c['cast']}" for m, c in s["team_votes"].items())
-              + "; teams of three solo voters were correct "
+              + "; teams of three solo voters were scored correct "
               + ", ".join(f"{c['teams_correct']}/{c['teams']}" for c in s["team_votes"].values())
+              + " under the pre-registered rule (a truncated response makes the team wrong; a "
+              "three-way tie is broken at random), and had at least two gold votes "
+              + ", ".join(f"{c['teams_with_two_gold_votes']}/{c['teams']}" for c in s["team_votes"].values())
               + ". The answer was available to one agent; this does not show any model used the rule."),
         "",
         "2. A matched-input control (venue_choice, constructed in memory)",

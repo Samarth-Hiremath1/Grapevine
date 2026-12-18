@@ -23,8 +23,10 @@ grapevine audit venue_choice --out cards/
 grapevine audit hidden_profile_v2            # a documented flawed case study
 ```
 
-The exit code is 0 when no check failed and 2 when one did, so an audit can
-gate CI. `venue_choice` exits 0 with a measured single-view advantage;
+The exit code is 0 when no check confirmed a failure, 2 when one did, and 3
+when the evidence is insufficient (too few tasks, or a check inconclusive); a
+usage error exits 64. So
+an audit can gate CI. `venue_choice` exits 0 with a measured single-view advantage;
 `hidden_profile_v2` exits 2, a reliable solo shortcut
 (see [A2](audit.md#a2-a1-was-closed-for-name-counts-only-and-a-model-found-the-rest)).
 

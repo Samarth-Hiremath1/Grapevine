@@ -82,8 +82,10 @@ def inputs_digest(
     Each record is one JSON array on its own line, so no two different inputs
     encode the same way: settings first, then per task its id and every
     ``(path, name, index, text)`` from :func:`~grapevine.audit.checks.exposed_inputs`.
-    It detects drift between two audits. It is not evidence that the inputs are
-    correct, and the prompts themselves are never stored.
+    It detects drift in the settings and the rendered prompts between two
+    audits. It does not cover gold answers, answer spaces or scorers, so a
+    change to those alone leaves it unchanged. It is not evidence that the
+    inputs are correct, and the prompts themselves are never stored.
 
     Returns:
         The hex digest.

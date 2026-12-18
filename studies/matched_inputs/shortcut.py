@@ -77,6 +77,11 @@ def replay(run: Path = RUN) -> dict[str, Any]:
         votes[r["model"]]["correct"] += sum(v == r["gold"] for v in r["votes"])
         votes[r["model"]]["cast"] += len(r["votes"])
         votes[r["model"]]["teams_correct"] += bool(r["correct"])
+        # The pre-registered score counts a team with a truncated response as
+        # wrong and breaks a three-way tie at random; this raw count asks only
+        # whether at least two of the three votes were gold.
+        votes[r["model"]]["teams_with_two_gold_votes"] += sum(v == r["gold"] for v in r["votes"]) * 2 > len(r["votes"])
+        votes[r["model"]]["teams_truncated"] += bool(r.get("truncated"))
         votes[r["model"]]["teams"] += 1
         if not any(v == r["gold"] for v in r["votes"]):
             zero_tasks[r["model"]].append(r["task_id"])

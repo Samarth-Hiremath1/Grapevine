@@ -764,3 +764,19 @@ Worktree `../grapevine-release-prep`, branch `release-prep/v0.3` off `main`
   the `v0.3.0` tag starts `release.yml`.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-17 — v0.3 independent review and fixes
+
+- Done: three independent reviews (research, engineering, first-time user),
+  recorded with every disposition in `docs/review-v0.3.md`. Fixed: usage
+  errors exit 64 so CI cannot mistake them for a confirmed failure; skipped
+  checks listed in gate manifests; scored versus raw team results
+  distinguished (`hidden_profile_v2-10016`); the matched bound's
+  declared-answer scope documented and tested; input validation in
+  `check_matched_inputs`, the gate, reward configs and the v2 grid; the
+  version read dynamically in CI; historical calibration claims re-registered;
+  docs nav reorganised; prior work cited after fetching.
+- Next, Samarth's: review the PR; merge only on green CI; the `v0.3.0` tag
+  starts `release.yml`.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.

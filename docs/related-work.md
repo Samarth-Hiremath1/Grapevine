@@ -100,3 +100,20 @@ Distributed Coordination in Multi-Agent LLM Systems.* arXiv:2603.01045 (1 March
 [the technical note](notes/can-one-agent-solve-it.md); nothing from it is
 copied here, and its input files are pinned by SHA-256 in
 `studies/matched_inputs/silo.py`.
+
+**Partial-input baselines.** Gururangan, S., Swayamdipta, S., Levy, O.,
+Schwartz, R., Bowman, S. R., & Smith, N. A. *Annotation Artifacts in Natural
+Language Inference Data.* arXiv:1803.02324, v2 (NAACL 2018, per the arXiv
+comments). Poliak, A., Naradowsky, J., Haldar, A., Rudinger, R., & Van Durme, B.
+*Hypothesis Only Baselines in Natural Language Inference.* arXiv:1805.01042, v1
+(*SEM 2018, per the arXiv comments). Both fetched 2026-12-17. A model given only
+part of the input scores well above chance, so the dataset can be solved
+without the part it was meant to test. The single-view probes in the audit are
+the multi-agent form of that baseline. Feng, Wallace & Boyd-Graber (2019),
+"Misleading Failures of Partial-input Baselines", argues that a partial-input
+baseline that fails does not certify a dataset; **UNVERIFIED**: not fetched.
+
+**Contrast sets.** Gardner, M., et al. (26 authors). *Evaluating Models' Local
+Decision Boundaries via Contrast Sets.* arXiv:2004.02709, v2 (1 October 2020),
+fetched 2026-12-17. Small, label-changing edits to test instances; matched
+variants are edits of the same kind, applied to what one agent cannot see.

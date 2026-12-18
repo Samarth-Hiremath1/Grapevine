@@ -8,8 +8,9 @@ dates, in the order they happened.
 **Read this first.** The eval found a flaw in the environment it was run on.
 `hidden_profile_v2` passed the audit battery as it stood. The battery then
 turned out to lack a probe: an agent that applies the scoring rule to its own
-private facts alone gets the answer every time (300/300 agents on these tasks),
-and one of the three models partly did that. The probe is now in the battery
+private facts alone gets the answer every time (300/300 agents on these tasks).
+`gpt-4o-mini`, with the objective unstated, voted for gold 125 times in 300:
+above chance and consistent with that rule, but not evidence that it used it. The probe is now in the battery
 and v2 fails it. Written up as A2 in [`docs/audit.md`](../../docs/audit.md); the
 investigation is [`h1_investigation.md`](h1_investigation.md). Every number
 below was produced on v2 as it is, and is read with that in mind.

@@ -339,3 +339,24 @@ class TestRecomputation:
         data["cells"]["gpt-4o-mini"]["full_info/stated"]["correct"] += 1
         (dst / "results.json").write_text(json.dumps(data, indent=2) + "\n")
         assert "results.json" in analyze.check(dst)
+
+
+def test_grid_rows_must_have_real_types() -> None:
+    import json
+    from pathlib import Path
+
+    import pytest
+
+    from studies.v2_eval.analyze import validate_grid
+
+    run = Path("studies/v2_eval/runs/20261116T091238Z_primary")
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in (run / "episodes.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    for mutate, message in ((lambda r: r.update(correct="false"), "not a boolean"),
+                            (lambda r: r.update(seed=float(r["seed"]) + 0.4), "not an integer")):
+        broken = [dict(r) for r in rows]
+        mutate(broken[0])
+        with pytest.raises(ValueError, match=message):
+            validate_grid(manifest, broken, allow_incomplete=False)
+    with pytest.raises(ValueError, match="twice"):
+        validate_grid({**manifest, "models": [*manifest["models"], manifest["models"][0]]}, rows, allow_incomplete=False)

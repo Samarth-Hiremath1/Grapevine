@@ -521,11 +521,17 @@ held-out task as a separate Bernoulli trial, so 100 held-out tasks counted as
 a binomial test. The views of one task share it. The probe now scores each
 held-out task once, as the mean tie-credited score over its views, with a seeded
 task-bootstrap interval conditional on the fitted probe, and runs no test; it
-is no longer one of the probes the zero-information diagnostic counts. On
+is no longer one of the probes the zero-information diagnostic counts: it was
+removed from the diagnostic rather than given a task-clustered test, so the
+diagnostic lost its broadest probe. On
 `venue_choice` at 200 tasks the estimate is unchanged at 32.4% and the interval
 moves from [27.3%, 37.8%] to [29.4%, 35.5%]
-(`environments/venue_choice/validity_card.json`). Over the 40 calibration ranges
-the diagnostic now rejects on 14 rather than 17 for each clean environment;
+(`environments/venue_choice/validity_card.json`). The new interval is too
+narrow as a confidence interval: it leaves out the variance of fitting the
+probe, which an independent review measured across 40 seed ranges as larger
+than the bootstrap's standard error (`docs/review-v0.3.md`). Over the 40 calibration ranges
+the diagnostic now rejects on 14 rather than 17 for each clean environment
+(ranges that only the learned probe had rejected);
 every verdict and every detection rate is unchanged
 (`studies/battery_calibration/results.json`). The earlier entry above that
 quotes 17 is left as written: it records what the v0.2 battery measured.

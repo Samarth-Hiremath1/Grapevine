@@ -18,8 +18,12 @@ read, in full:
 
 Three models saw this prompt and its two siblings. All nine solo votes were
 Pennisford. Across the arm, the models' solo votes were right 2/300, 3/300 and
-37/300 times (`gpt-5.6-luna`, `gpt-6-luna`, `gpt-4o-mini`), and teams of three
-solo voters were right on 0/100, 0/100 and 8/100 tasks.
+37/300 times (`gpt-5.6-luna`, `gpt-6-luna`, `gpt-4o-mini`). Teams of three
+solo voters were scored right on 0/100, 0/100 and 8/100 tasks under the
+pre-registered rule, which counts a team with a truncated response as wrong and
+breaks a three-way tie at random. Counting raw votes instead, 0, 1 and 7 teams
+had at least two gold votes; the `gpt-6-luna` team on `hidden_profile_v2-10016`
+voted gold twice, but its third response was truncated.
 
 Now a rule that reads only one agent's prompt: *name the option my notes
 mention, but not the most.* Here that is Ellershaw, and it is Ellershaw for
@@ -32,7 +36,12 @@ battery of the time had no probe for it. The models scored near zero, so
 this does not show that any model used the rule, and why they voted the way
 they did is open: nothing here tests a mechanism. The rule was found after
 looking at these prompts, so the 300/300 is an exploratory replay of saved
-text, a statement about availability rather than a test.
+text, a statement about availability rather than a test. It is a second
+single-view rule on these tasks: the audit's earlier finding (A2 in
+`docs/audit.md`) was that applying the scoring rule to one's own notes also
+picks gold for 300/300 agents, and there, in the objective-unstated arm,
+`gpt-4o-mini` voted gold 125 times in 300. This note uses the stated arm,
+where the objective reached the models and they still scored near zero.
 
 ## The control: change hidden text, not visible text
 
@@ -46,7 +55,10 @@ This is the idea behind the balanced pairs of Goyal et al. (2017), who paired
 each visual question with a second, similar image giving a different answer,
 so that a model reading only the question could not exceed chance on the pair.
 Here the agent's prompt plays the part of the question, and the other agents'
-notes play the part of the image.
+notes play the part of the image. The bound is elementary and not a new result,
+and asking what part of the input suffices is the partial-input baseline of
+Gururangan et al. (2018) and Poliak et al. (2018); what is new here is only the
+application to one agent of a multi-agent task.
 
 `venue_choice`, the environment Grapevine ships for coordination work, can be
 matched this way. For task `venue_choice-10000`, agent 0 sees options
@@ -77,17 +89,16 @@ all of them. `check_matched_inputs` reports all 1,480 as `unbalanced`.
 ## What the audit measures, and what it does not
 
 Matched groups bound one agent on a constructed distribution; the audit
-measures the original one. On `venue_choice` at 200 tasks it
-reports a held-out learned probe at 32.4% [29.4%, 35.5%] single-view accuracy
-against 25.0% chance, a task-level bootstrap interval conditional on the fitted
-probe.
+measures the original one. On `venue_choice` at 200 tasks (seeds 0–199, the CLI
+default) it reports a held-out learned probe at 32.4% [29.4%, 35.5%]
+single-view accuracy against 25.0% chance. The interval is a task bootstrap
+conditional on the fitted probe, so it is narrower than an honest confidence
+interval would be.
 
 For the generator's modelled share distribution, the exact Bayes-optimal
 single-view accuracy is 29.8%. That figure belongs to that model of the
-generator, not to any other benchmark and not to tasks drawn some other way.
-The probe's interval contains it; that does not show the probe reaches the
-bound, or that the two agree. Overlapping intervals are not evidence of
-equivalence, and nothing here tests equivalence.
+generator and to nothing else. That the probe's interval contains it shows
+neither that the probe reaches the bound nor that the two agree.
 
 ## An external example: SILO-BENCH I-04
 
@@ -156,6 +167,11 @@ and compare with `studies/matched_inputs/silo_results.json`.
 - Goyal, Y., Khot, T., Summers-Stay, D., Batra, D., & Parikh, D. (2017).
   Making the V in VQA Matter: Elevating the Role of Image Understanding in
   Visual Question Answering. arXiv:1612.00837 (v3).
+- Gururangan, S., Swayamdipta, S., Levy, O., Schwartz, R., Bowman, S. R., &
+  Smith, N. A. (2018). Annotation Artifacts in Natural Language Inference Data.
+  arXiv:1803.02324.
+- Poliak, A., Naradowsky, J., Haldar, A., Rudinger, R., & Van Durme, B. (2018).
+  Hypothesis Only Baselines in Natural Language Inference. arXiv:1805.01042.
 - Stasser, G., & Titus, W. (1985). Pooling of unshared information in group
   decision making: Biased information sampling during discussion. *Journal of
   Personality and Social Psychology*, 48(6), 1467–1478.

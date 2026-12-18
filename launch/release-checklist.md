@@ -10,8 +10,8 @@ on the exact commit concerned, and (b) Samarth has approved that specific
 step. A red, pending, cancelled or partial run means stop. CI passing elsewhere,
 or locally, does not count.
 
-Done so far: the v0.1.0 PR is opened (step 1), with Samarth's approval to
-prepare and open it. Nothing has been merged, tagged, published or announced.
+Done so far: v0.1.0 merged and tagged; v0.2 merged, never tagged. Nothing has
+been published to PyPI or announced.
 
 ## 0. Decisions to approve before anything is pushed
 

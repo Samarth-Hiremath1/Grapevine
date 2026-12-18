@@ -157,6 +157,8 @@ def validate_grid(
             manifest records, or (unless ``allow_incomplete``) a missing cell.
     """
     models = list(manifest["models"])
+    if len(set(models)) != len(models):
+        raise ValueError(f"the manifest lists a model twice: {models}")
     seeds = set(DESIGN.seeds("primary"))
     cells = set(CELLS)
     completed = manifest.get("episodes_completed")
@@ -170,7 +172,11 @@ def validate_grid(
         cell = (row["condition"], row["objective"])
         if row["model"] not in models or cell not in cells:
             raise ValueError(f"row outside the grid: model {row['model']!r}, cell {cell}")
-        seed = int(row["seed"])
+        if isinstance(row["seed"], bool) or not isinstance(row["seed"], int):
+            raise ValueError(f"seed {row['seed']!r} is not an integer")
+        if not isinstance(row["correct"], bool):
+            raise ValueError(f"correct {row['correct']!r} for {row['task_id']} is not a boolean")
+        seed = row["seed"]
         if row["task_id"] != f"hidden_profile_v2-{seed}":
             raise ValueError(f"task id {row['task_id']!r} does not match seed {seed}")
         if seed not in seeds:

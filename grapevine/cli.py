@@ -22,6 +22,7 @@ import argparse
 import sys
 from dataclasses import fields
 from pathlib import Path
+from typing import NoReturn
 
 from grapevine.envs import REGISTRY, unavailable_reason
 from grapevine.envs.base import Env
@@ -155,6 +156,9 @@ def _cmd_train(args: argparse.Namespace) -> int:
     except InsufficientAuditError as exc:
         print(str(exc), file=sys.stderr)
         return 3
+    except ValueError as exc:
+        print(f"invalid training config: {exc}", file=sys.stderr)
+        return 1
     print(
         json.dumps(
             {
@@ -305,9 +309,25 @@ def _add_env_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--out", type=str, default=None, help="output file (JSONL/MD)")
 
 
+EXIT_USAGE = 64
+
+
+class _Parser(argparse.ArgumentParser):
+    """An argument parser whose usage errors exit 64, not 2.
+
+    2 means a confirmed audit failure or a refused training run, so a mistyped
+    flag must not look like one to a CI step that expects it.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        """Print usage and exit with ``EXIT_USAGE``."""
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the top-level argument parser."""
-    parser = argparse.ArgumentParser(prog="grapevine", description=__doc__)
+    parser = _Parser(prog="grapevine", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_audit = sub.add_parser(
@@ -327,7 +347,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_audit.epilog = (
         "exit status: 0 no confirmed failure; 2 confirmed failure; 3 insufficient "
-        "evidence (nothing ran, or a check was inconclusive)"
+        "evidence (nothing ran, or a check was inconclusive); 64 usage error"
     )
     p_audit.add_argument(
         "--out",

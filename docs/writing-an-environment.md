@@ -1,5 +1,13 @@
 # Writing an environment
 
+!!! note "Which tasks the audit fits"
+    Several checks (`full_solvability`, the pooled figure in
+    `solo_solvability`, `minimality`) assume the answer is the option with the
+    most supporting units once everything is pooled. If your task is decided
+    some other way (constraints, elimination, an OR over shards), those checks
+    report on the wrong rule. Build matched variants of your own prompts and
+    use `check_matched_inputs` instead.
+
 An environment implements one interface, `grapevine.Environment`:
 
 | Method | Required | What the audit does with it |

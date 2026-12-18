@@ -1,12 +1,16 @@
 name: Release
 
-# Triggered only when a tag like `v0.3.0` is pushed; nothing else starts it. The
+# Triggered only when a tag like `v1.2.3` is pushed; nothing else starts it. The
 # publish job additionally needs, set up by the maintainer on GitHub and on
 # PyPI and not by this file:
 #   - a GitHub environment named `pypi` (ideally with a required reviewer);
 #   - a PyPI trusted publisher for project `grapevine-mas`, this repository,
 #     this workflow file and that environment.
 # Until both exist the publish job fails without uploading anything.
+#
+# This workflow re-runs the tests and build checks only, not CI's
+# reproducibility checks or the GRPO smoke tests: tag only a commit whose CI run
+# on `main` is green.
 #
 # Actions are pinned by commit SHA (resolved 2026-11-16). The publish step
 # follows pypa/gh-action-pypi-publish v1.14.3's README: build in a separate job,

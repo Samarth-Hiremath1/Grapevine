@@ -25,7 +25,7 @@ the audit misses, and they are listed in the docs.
 
 Then I ran a small pre-registered eval on the environment built to pass it, and
 the eval found a hole in the audit: one agent could answer from its own private
-notes, and one of the three models partly did. The probe is now in the audit,
+notes, and one model scored above chance alone, consistent with doing so. The probe is now in the audit,
 the environment fails it, and both are in the write-up, not fixed out of sight.
 
 What is and is not in it:

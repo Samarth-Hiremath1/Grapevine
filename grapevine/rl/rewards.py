@@ -95,6 +95,10 @@ class RewardConfig:
         unknown = sorted(set(data) - known)
         if unknown:
             raise ValueError(f"unknown reward keys {unknown}; expected some of {sorted(known)}")
+        bad = sorted(k for k, v in data.items()
+                     if isinstance(v, bool) or not isinstance(v, (int, float)))
+        if bad:
+            raise ValueError(f"reward values must be numbers, not text or booleans: {bad}")
         return cls(**{k: float(v) for k, v in data.items()})
 
 

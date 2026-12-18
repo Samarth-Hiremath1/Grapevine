@@ -339,6 +339,10 @@ finding so it cannot quietly disappear.
 
 ### A2. A1 was closed for name counts only, and a model found the rest
 
+*Note added 2026-12-17: "found" in the heading overstates the evidence. The
+eval shows `gpt-4o-mini` scoring above chance alone, consistent with reading
+its own notes; it does not show which rule, if any, the model used.*
+
 *2026-11-16, found by the pre-registered `hidden_profile_v2` eval. Severity:
 **Invalidating** for any reading of v2's `no_communication` arm as a measure of
 what one agent cannot do, and for the claim that v2 passes its audit.*

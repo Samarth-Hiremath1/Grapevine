@@ -265,3 +265,5 @@ def test_the_package_version_has_one_source_of_truth() -> None:
     meta = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert meta["name"] == "grapevine-mas"
     assert grapevine.__version__ == meta["version"]
+    citation = Path("CITATION.cff").read_text(encoding="utf-8")
+    assert f"\nversion: {meta['version']}\n" in citation

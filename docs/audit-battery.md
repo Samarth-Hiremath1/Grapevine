@@ -1,6 +1,6 @@
 # The audit battery
 
-`grapevine audit <env>` runs thirteen model-free checks over a batch of generated
+`grapevine audit <env>` runs fourteen model-free checks over a batch of generated
 tasks and emits a Validity Card. It needs no API key, no network and no GPU, and
 it takes under a second on 200 tasks.
 
@@ -34,7 +34,7 @@ has ever got wrong.
 | `diversity` | Every seed is the same puzzle rearranged | L2 |
 | `balance` | Gold position is skewed, or one agent is systematically better informed | G3, L8, L9 |
 | `objective` | On any audited task, a declared prompt (or a `grapevine.rl` opening or decision prompt) omits the question or the scoring rule, is empty, or a declared condition is missing | I1, L1, **A3** |
-| `answer_disclosure` | On any audited task, an opening input has a line keying the gold option as the answer (`Correct answer: X`, `answer = X`, ...). Declared conditions and the real `grapevine.rl` builders are read; paraphrase is not detected | **A3** |
+| `answer_disclosure` | On any audited task, an opening input has a line keying the gold option as the answer (`Correct answer: X`, `answer = X`, ...). Declared conditions and the real `grapevine.rl` builders are read. Only a line starting with the label, then `:` or `=` or `is`, then the option, is matched: `The correct answer is: X`, `Gold: X`, dash or tag forms (`Answer - X`, `<answer>X</answer>`), a label mid-line, a fullwidth colon and paraphrase are not detected | **A3** |
 | `condition_diff` | On any audited task, two arms differ in framing beyond the manipulation under test | L4, P6, **A3** |
 | `scorer_fuzz` | The scorer accepts answers it should reject, or rejects ones it should accept | D1, M1 |
 | `reward_hacking` | A wrong, empty, missing or recited response earns a positive reward, at any n; or, on at least 20 tasks, a non-pooling team is right as often as pooling (`fail`); otherwise the paired, descriptive gap to pooling (`measured`) | M6 |

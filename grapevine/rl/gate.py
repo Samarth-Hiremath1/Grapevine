@@ -93,6 +93,7 @@ class GateResult:
             "outcome": self.card.outcome,
             "passed": self.passed,
             "flagged_checks": list(self.card.flagged_checks),
+            "skipped_checks": [r.check_id for r in self.card.results if r.status is Status.SKIPPED],
             "allowed_flagged": self.allowed_flagged,
             "n_tasks": self.card.n_tasks,
             "seed": self.card.seed,
@@ -196,11 +197,14 @@ def audit_gate(
         InsufficientAuditError: If no check could classify the environment, or
             some check was inconclusive.
         ValueError: If the environment declares no train/eval split, ``n_tasks``
-            is not positive, or the audited or dataset seeds leave the training
-            split.
+            is not positive, ``seed`` is not an integer, ``trainable_agents`` is
+            empty or names no agent, or the audited or dataset seeds leave the
+            training split.
     """
     if isinstance(n_tasks, bool) or not isinstance(n_tasks, int) or n_tasks < 1:
         raise ValueError(f"n_tasks must be a positive integer, got {n_tasks!r}")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise ValueError(f"seed must be an integer, got {seed!r}")
     split = env.seed_split()
     if split is None:
         raise ValueError(
@@ -208,6 +212,14 @@ def audit_gate(
             "training on the tasks it will later report. Implement "
             "Environment.seed_split() before training on it."
         )
+    if trainable_agents is not None:
+        n_agents = len(env.generate(split.train.start).views)
+        agents = list(trainable_agents)
+        if not agents or any(isinstance(a, bool) or not isinstance(a, int) or not 0 <= a < n_agents
+                             for a in agents):
+            raise ValueError(
+                f"trainable_agents must be a non-empty list of agent indices in 0..{n_agents - 1}, "
+                f"got {agents!r}")
     start = split.train.start if seed is None else int(seed)
     audited = range(start, start + n_tasks)
     train = set(split.train)

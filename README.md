@@ -39,7 +39,7 @@ the most* — is right on 300 of 300 role views. The models' own solo votes were
 right 2/300, 3/300 and 37/300 times. The answer was available to one agent;
 this does not show that any model used the rule.
 
-**Part 2** is the control that rules such a shortcut out. For each
+**Part 2** shows a control under which such a shortcut cannot help. For each
 `venue_choice` eval task and each agent, it builds four versions of the task in
 which that agent's prompt is byte-identical and each option is the right answer
 in exactly one. That works for 492, 493 and 495 of 500 tasks for agents 0, 1
@@ -87,7 +87,10 @@ uv run grapevine audit hidden_profile_v2 --n 200     # exit 2: audit FAILED: sol
 uv run grapevine audit venue_choice --n 10           # exit 3: too few tasks; authorises nothing
 ```
 
-The battery and what each check can and cannot see are in
+Several checks assume the answer is the option with the most supporting facts
+once everything is pooled; for any other kind of task, use
+`check_matched_inputs` on your own prompts. The battery and what each check can
+and cannot see are in
 [`docs/audit-battery.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/audit-battery.md).
 Your own generator plugs in through the protocol in
 [`docs/writing-an-environment.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/writing-an-environment.md).
@@ -96,8 +99,9 @@ Your own generator plugs in through the protocol in
 
 Choose one of *k* variants uniformly at random, where one decision maker's
 input is byte-identical in all of them and each answer is right in exactly one.
-Any policy restricted to that input has expected accuracy at most 1/*k*,
-because its probabilities over the possible answers sum to at most one. That
+Any policy restricted to that input, answering from the declared answers, has
+expected accuracy at most 1/*k*, because its probabilities over those answers
+sum to at most one; a scorer that also credits an undeclared output voids it. That
 is all a matched group shows. It says nothing about the original task
 distribution, a team vote, persistent state, tools that reveal hidden state, or
 whether an agent actually uses its messages. A passing audit means no check

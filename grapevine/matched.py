@@ -12,8 +12,7 @@ apart, so whatever it answers is right in only some of them.
 more:
 
 * **incomplete construction** -- too few variants, a missing or empty input, a
-  duplicate id, a variant id that appears inside the visible input, or no
-  oracle;
+  duplicate id, or no oracle;
 * **wrong oracle** -- a label outside the declared answer set, a scorer that
   accepts no answer or several, or a label and scorer that disagree;
 * **changed visible input** -- the serialisations differ, with the first
@@ -25,14 +24,17 @@ The bound, when the variants are matched and balanced over ``k`` answers:
 choose one of the ``k`` variants uniformly at random. Any policy restricted to
 the role's input sees identical bytes in all of them, so its probabilities over
 the ``k`` answers sum to at most one and its expected accuracy is at most
-``1/k``. For any matched construction the result reports the general bound,
+``1/k``. The bound covers answers inside ``answer_set`` only: scorers are asked
+about declared answers, so if a scorer would also credit an undeclared output
+(a third option, a case variant), a policy giving that output is not bounded. For any matched construction the result reports the general bound,
 the largest share of variants that one answer is correct in.
 
 This says nothing about the original task distribution, a team vote,
 persistent state, tools that reveal hidden state, or whether an agent actually
 uses messages. Nothing here calls a model, judges similarity, or knows any
 benchmark by name. Keep hidden state, variant identifiers and answer keys out
-of the visible serialisation; the check refuses a variant id it finds there.
+of the visible serialisation; anything there that differs between variants is
+reported as a changed visible input.
 
 Example:
     >>> from grapevine import MatchedVariant, check_matched_inputs
@@ -69,7 +71,7 @@ class MatchedVariant:
     """One variant of a task, as one fixed role sees it.
 
     Attributes:
-        variant_id: Unique among the variants. Must not appear in ``visible``.
+        variant_id: Unique among the variants. Keep it out of ``visible``.
         visible: The exact serialisation of everything the role can see before
             receiving any message. ``str`` is compared as UTF-8 bytes.
         label: The correct answer, recomputed from the variant's hidden state.
@@ -117,7 +119,9 @@ class MatchedInputResult:
 
     @property
     def ok(self) -> bool:
-        """True when the variants are matched and balanced."""
+        """True when ``status`` is ``matched``: identical inputs and valid oracles,
+        and, unless the check was called with ``require_balanced=False``, a
+        balanced answer set."""
         return self.status == "matched"
 
     def to_dict(self) -> dict[str, Any]:
@@ -177,7 +181,11 @@ def check_matched_inputs(
         if example is None:
             example = {"status": status, "message": message, **(detail or {})}
 
-    answers_declared = list(answer_set)
+    if isinstance(answer_set, (str, bytes)):
+        flag("incomplete_construction", "the answer set is a single string; pass a list of answers")
+        answers_declared: list[Any] = []
+    else:
+        answers_declared = list(answer_set)
     if not answers_declared or any(not isinstance(a, str) or not a for a in answers_declared):
         flag("incomplete_construction", "the answer set is empty or has an empty answer")
     if len(set(answers_declared)) != len(answers_declared):
@@ -185,38 +193,52 @@ def check_matched_inputs(
     if len(variants) < 2:
         flag("incomplete_construction", f"{len(variants)} variant(s); at least 2 are needed")
     ids = [v.variant_id for v in variants]
-    for vid, n in Counter(ids).items():
+    for vid in ids:
+        if not isinstance(vid, str):
+            flag("incomplete_construction", f"variant id {vid!r} is not a string", {"variant": repr(vid)})
+    for vid, n in Counter(map(str, ids)).items():
         if n > 1 or not vid:
             flag("incomplete_construction", f"variant id {vid!r} is empty or repeated",
                  {"variant": vid})
 
     blobs: dict[str, bytes] = {}
     for v in variants:
-        if v.visible is None or len(_bytes(v.visible)) == 0:
-            flag("incomplete_construction", f"variant {v.variant_id!r} has no visible input",
-                 {"variant": v.variant_id})
-            continue
-        blob = _bytes(v.visible)
-        blobs[v.variant_id] = blob
-        for other in ids:
-            if other and other.encode("utf-8") in blob:
-                flag("incomplete_construction",
-                     f"variant id {other!r} appears in the visible input of {v.variant_id!r}",
-                     {"variant": v.variant_id, "leaked_id": other})
         if v.label is None and v.scorer is None:
             flag("incomplete_construction", f"variant {v.variant_id!r} has no label or scorer",
                  {"variant": v.variant_id})
+        if not isinstance(v.visible, (str, bytes)):
+            flag("incomplete_construction",
+                 f"variant {v.variant_id!r} has visible input of type {type(v.visible).__name__}; "
+                 "pass str or bytes", {"variant": v.variant_id})
+            continue
+        try:
+            blob = _bytes(v.visible)
+        except UnicodeEncodeError as exc:
+            flag("incomplete_construction", f"variant {v.variant_id!r} is not encodable as UTF-8: {exc}",
+                 {"variant": v.variant_id})
+            continue
+        if not blob:
+            flag("incomplete_construction", f"variant {v.variant_id!r} has no visible input",
+                 {"variant": v.variant_id})
+            continue
+        blobs[v.variant_id] = blob
 
     answers: dict[str, str] = {}
     for v in variants:
         correct: set[str] | None = None
         if v.scorer is not None:
             try:
-                correct = {a for a in answers_declared if bool(v.scorer(a))}
+                verdicts = {a: v.scorer(a) for a in answers_declared}
             except Exception as exc:  # noqa: BLE001 -- a broken oracle is a finding
                 flag("wrong_oracle", f"the scorer of {v.variant_id!r} raised {type(exc).__name__}",
                      {"variant": v.variant_id})
                 continue
+            odd = sorted({type(r).__name__ for r in verdicts.values()} - {"bool", "bool_"})
+            if odd:
+                flag("wrong_oracle", f"the scorer of {v.variant_id!r} returned {odd[0]}, not a bool",
+                     {"variant": v.variant_id})
+                continue
+            correct = {a for a, r in verdicts.items() if r}
             if len(correct) != 1:
                 flag("wrong_oracle",
                      f"the scorer of {v.variant_id!r} accepts {len(correct)} declared answers",

@@ -183,3 +183,52 @@ class TestLearnedProbe:
         again = audit(ENV, n_tasks=200).get("solo_solvability")
         row2 = next(r for r in again.detail["probes"] if r["probe"] == "learned_from_view_ranks")
         assert row2["ci95"] == row["ci95"]
+
+
+class TestReviewFollowups:
+    """Findings from the v0.3 engineering review."""
+
+    def test_the_manifest_lists_skipped_checks(self) -> None:
+        from grapevine.envs import VenueChoice
+        from grapevine.rl.gate import audit_gate
+        from grapevine.rl.rewards import RewardConfig
+
+        class NoConditions(VenueChoice):
+            def conditions(self, task):  # type: ignore[no-untyped-def]
+                return {}
+
+        result = audit_gate(NoConditions(), RewardConfig(), n_tasks=40)
+        skipped = result.to_dict()["skipped_checks"]
+        assert "objective" in skipped and "condition_diff" in skipped
+
+    def test_trainable_agents_and_seed_are_validated(self) -> None:
+        import pytest
+
+        from grapevine.envs import VenueChoice
+        from grapevine.rl.gate import audit_gate
+        from grapevine.rl.rewards import RewardConfig
+
+        for agents in ([], [-1], [99], [True]):
+            with pytest.raises(ValueError, match="trainable_agents"):
+                audit_gate(VenueChoice(), RewardConfig(), n_tasks=40, trainable_agents=agents)
+        with pytest.raises(ValueError, match="seed must be an integer"):
+            audit_gate(VenueChoice(), RewardConfig(), n_tasks=40, seed=1.7)  # type: ignore[arg-type]
+
+    def test_a_usage_error_does_not_exit_like_a_confirmed_failure(self) -> None:
+        import pytest
+
+        from grapevine.cli import EXIT_USAGE, main
+
+        with pytest.raises(SystemExit) as info:
+            main(["audit", "venue_choice", "--sedd", "0"])
+        assert info.value.code == EXIT_USAGE != 2
+
+
+def test_reward_values_must_be_numbers() -> None:
+    import pytest
+
+    from grapevine.rl.rewards import RewardConfig
+
+    for bad in (True, "2"):
+        with pytest.raises(ValueError, match="must be numbers"):
+            RewardConfig.from_mapping({"outcome_weight": bad})

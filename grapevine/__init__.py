@@ -14,7 +14,10 @@ scored on. See ``studies/underspecification/`` and ``docs/audit.md``.
 
 Quickstart, offline and with no API key::
 
-    grapevine audit hidden_profile
+    grapevine audit venue_choice
+
+To check matched variants of your own prompts without implementing the
+protocol, use :func:`check_matched_inputs`.
 
 Everything exported here is public API and follows semantic versioning.
 Anything not listed in ``__all__`` is internal and may change in any release.

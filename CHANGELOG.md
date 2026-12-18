@@ -19,7 +19,9 @@ merged to `main` but never tagged or published.
   construction, wrong oracle, changed visible input and an unbalanced answer
   set, and reports the accuracy bound the construction earns.
 - `answer_disclosure`, a fourteenth audit check: fails when an opening input
-  keys the gold option as the answer. It reads the declared conditions and the
+  has a line of the form `<label>: <option>` (for example `Answer: X`) naming
+  the gold option. Paraphrases, dash or tag forms and mid-line labels are not
+  detected. It reads the declared conditions and the
   messages `grapevine.rl` actually builds.
 - `grapevine.audit.inputs_digest`; cards record a digest of the audit settings
   and rendered inputs. It detects drift and is not evidence of correctness.
@@ -36,8 +38,24 @@ merged to `main` but never tagged or published.
   local, pinned SILO-BENCH checkout.
 - `python -m studies.v2_eval.analyze --check`, run in CI.
 
+### Breaking
+
+- `grapevine` usage errors (an unknown flag, a missing argument) exit 64, not
+  argparse's 2, which now means only a confirmed audit failure or a refused
+  training run. Scripts that relied on 2 for a usage error need updating.
+- Validity Card schema `grapevine.validity_card/2` (below); readers of `/1`
+  cards need the new fields.
+- `check_matched_inputs` reports a string `answer_set`, non-string ids, a
+  `visible` that is not `str` or `bytes`, and a scorer returning a non-boolean
+  as construction or oracle errors instead of coercing them. It no longer
+  refuses a variant id that appears in identical visible text, which carries
+  no information.
+- `RewardConfig.from_mapping` rejects text and boolean values; `audit_gate`
+  validates `trainable_agents` and `seed`.
+
 ### Changed
 
+- Gate manifests list `skipped_checks`.
 - Validity Card schema `grapevine.validity_card/2`: adds `alpha`,
   `selected_checks`, `outcome`, `coverage` and `inputs`. Committed cards were
   regenerated; no status changed (`docs/decisions.md`, 2026-12-17).
@@ -174,7 +192,7 @@ Prepared on the `v0.2` branch. Not tagged and not published.
 - `Env` and `Task`, the pre-protocol interface, kept for one release because the
   committed v0 runs load through it.
 
-## [0.1.0] — unreleased
+## [0.1.0] — tagged 2026-11-18, not published to PyPI
 
 The audited v0 case study: a coordination failure that turned out to be
 objective underspecification. Proposed as a tag on `main`; see

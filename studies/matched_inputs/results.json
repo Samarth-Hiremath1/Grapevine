@@ -18,18 +18,24 @@
         "correct": 2,
         "cast": 300,
         "teams_correct": 0,
+        "teams_with_two_gold_votes": 0,
+        "teams_truncated": 0,
         "teams": 100
       },
       "gpt-6-luna": {
         "correct": 3,
         "cast": 300,
         "teams_correct": 0,
+        "teams_with_two_gold_votes": 1,
+        "teams_truncated": 2,
         "teams": 100
       },
       "gpt-4o-mini": {
         "correct": 37,
         "cast": 300,
         "teams_correct": 8,
+        "teams_with_two_gold_votes": 7,
+        "teams_truncated": 0,
         "teams": 100
       }
     },

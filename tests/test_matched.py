@@ -77,11 +77,11 @@ def test_a_label_outside_the_answer_set_is_a_wrong_oracle() -> None:
     assert r.status == "wrong_oracle"
 
 
-def test_identifiers_in_the_visible_input_are_refused() -> None:
+def test_identifiers_that_differ_in_the_visible_input_are_a_changed_input() -> None:
     r = check_matched_inputs("agent 0", [MatchedVariant("world-7", SEEN + " world-7", label="A"),
-                                         MatchedVariant("world-8", SEEN + " world-7", label="B")],
+                                         MatchedVariant("world-8", SEEN + " world-8", label="B")],
                              ["A", "B"])
-    assert r.status == "incomplete_construction"
+    assert r.status == "changed_visible_input"
 
 
 def test_too_few_variants_and_bad_answer_sets() -> None:
@@ -93,3 +93,43 @@ def test_scorers_and_bytes_work_like_labels_and_strings() -> None:
     group = [MatchedVariant(f"w{i}", SEEN.encode(), scorer=(lambda a, g=g: a == g))
              for i, g in enumerate(ANSWERS)]
     assert check_matched_inputs("agent 0", group, ANSWERS).accuracy_bound == 0.25
+
+
+def test_the_bound_covers_declared_answers_only() -> None:
+    """A scorer that credits an undeclared answer voids the bound; documented, not detected."""
+    seen = "Options: A, B, C\nNotes: nothing decisive."
+    r = check_matched_inputs("agent 0", [
+        MatchedVariant("w1", seen, scorer=lambda a: a in ("A", "C")),
+        MatchedVariant("w2", seen, scorer=lambda a: a in ("B", "C")),
+    ], ["A", "B"])
+    assert r.status == "matched" and r.accuracy_bound == 0.5
+    import grapevine.matched as m
+    assert "inside ``answer_set`` only" in (m.__doc__ or "")
+
+
+def test_a_variant_id_in_identical_text_is_not_a_leak() -> None:
+    seen = "Options: A, B\nVariants are labelled A and B."
+    r = check_matched_inputs("agent 0", [MatchedVariant("A", seen, label="A"),
+                                         MatchedVariant("B", seen, label="B")], ["A", "B"])
+    assert r.status == "matched"
+
+
+def test_malformed_inputs_are_reported_not_coerced() -> None:
+    seen = "Options: A, B"
+    good = [MatchedVariant("w1", seen, label="A"), MatchedVariant("w2", seen, label="B")]
+    assert check_matched_inputs("r", good, "AB").status == "incomplete_construction"
+    assert check_matched_inputs("r", [MatchedVariant("w1", 3, label="A"),  # type: ignore[arg-type]
+                                      MatchedVariant("w2", 3, label="B")],  # type: ignore[arg-type]
+                                ["A", "B"]).status == "incomplete_construction"
+    assert check_matched_inputs("r", [MatchedVariant(1, seen, label="A"),  # type: ignore[arg-type]
+                                      MatchedVariant(2, seen, label="B")],  # type: ignore[arg-type]
+                                ["A", "B"]).status == "incomplete_construction"
+    assert check_matched_inputs("r", [MatchedVariant("w1", "\ud800", label="A"),
+                                      MatchedVariant("w2", "\ud800", label="B")],
+                                ["A", "B"]).status == "incomplete_construction"
+    lax = [MatchedVariant("w1", seen, scorer=lambda a: "yes" if a == "A" else ""),
+           MatchedVariant("w2", seen, scorer=lambda a: "yes" if a == "B" else "")]
+    assert check_matched_inputs("r", lax, ["A", "B"]).status == "wrong_oracle"
+    none_no_oracle = [MatchedVariant("w1", None), MatchedVariant("w2", seen, label="B")]  # type: ignore[arg-type]
+    reasons = check_matched_inputs("r", none_no_oracle, ["A", "B"]).reasons
+    assert any("no label or scorer" in m for _, m in reasons)
