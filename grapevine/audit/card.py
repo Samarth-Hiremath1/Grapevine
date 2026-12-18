@@ -147,10 +147,20 @@ class ValidityCard:
         """
         if any(r.status is Status.FAIL for r in self.results):
             return "fail"
-        ran = [r for r in self.results if r.status is not Status.SKIPPED]
-        if not ran or any(r.status is Status.INCONCLUSIVE for r in ran):
+        if self.evidence_insufficient:
             return "insufficient"
         return "no_failure"
+
+    @property
+    def evidence_insufficient(self) -> bool:
+        """True when no check ran or any check was inconclusive, whatever else failed.
+
+        ``outcome`` reports ``fail`` ahead of ``insufficient``, which is right for
+        a summary but hides an inconclusive check next to a failure. Anything
+        that authorises on a card, such as the training gate, must test this.
+        """
+        ran = [r for r in self.results if r.status is not Status.SKIPPED]
+        return not ran or any(r.status is Status.INCONCLUSIVE for r in ran)
 
     @property
     def coverage(self) -> str:

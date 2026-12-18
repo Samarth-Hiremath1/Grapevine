@@ -32,7 +32,8 @@ byte-identically to the three models and is counted once), the rule is right
 300 times, wrong 0 times, and never abstains.
 
 So the answer was available to a single agent on every task, and the audit
-battery of the time had no probe for it. The models scored near zero, so
+battery of the time had no probe for it. On such tasks a high team score by
+itself could not have established that the agents pooled their information. The models scored near zero, so
 this does not show that any model used the rule, and why they voted the way
 they did is open: nothing here tests a mechanism. The rule was found after
 looking at these prompts, so the 300/300 is an exploratory replay of saved

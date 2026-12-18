@@ -232,3 +232,76 @@ def test_reward_values_must_be_numbers() -> None:
     for bad in (True, "2"):
         with pytest.raises(ValueError, match="must be numbers"):
             RewardConfig.from_mapping({"outcome_weight": bad})
+
+
+class TestMixedFailureAndInconclusive:
+    """A confirmed failure must not mask an inconclusive check at the gate."""
+
+    @staticmethod
+    def _config(tmp_path, n_tasks: int, surfacing: float):  # type: ignore[no-untyped-def]
+        from pathlib import Path
+
+        text = Path("configs/rl_smoke_cpu.yaml").read_text(encoding="utf-8")
+        text = text.replace("  n_tasks: 50", f"  n_tasks: {n_tasks}")
+        text = text.replace("  surfacing_weight: 0.0", f"  surfacing_weight: {surfacing}")
+        text = text.replace("output_dir: runs/rl_smoke_cpu", f"output_dir: {tmp_path / 'out'}")
+        assert f"n_tasks: {n_tasks}" in text and f"surfacing_weight: {surfacing}" in text
+        path = tmp_path / "cfg.yaml"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_the_card_keeps_its_outcome_but_reports_insufficient_evidence(self) -> None:
+        from grapevine.audit import audit
+        from grapevine.envs import VenueChoice
+        from grapevine.rl.rewards import RewardConfig, RewardedEnvironment
+
+        card = audit(RewardedEnvironment(VenueChoice(), RewardConfig(surfacing_weight=0.2)), n_tasks=10)
+        assert card.outcome == "fail" and card.evidence_insufficient
+
+    def test_the_gate_refuses_with_and_without_the_override(self) -> None:
+        import pytest
+
+        from grapevine.envs import VenueChoice
+        from grapevine.rl.gate import InsufficientAuditError, audit_gate
+        from grapevine.rl.rewards import RewardConfig
+
+        for allow in (False, True):
+            with pytest.raises(InsufficientAuditError, match="inconclusive"):
+                audit_gate(VenueChoice(), RewardConfig(surfacing_weight=0.2), n_tasks=10,
+                           allow_flagged=allow)
+
+    def test_the_cli_dry_run_refuses_before_writing_a_manifest(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        from grapevine.cli import main
+
+        config = self._config(tmp_path, 10, 0.2)
+        for flags in (["--allow-flagged"], []):
+            assert main(["train", str(config), "--dry-run", *flags]) == 3
+            assert not (tmp_path / "out").exists()
+
+    def test_a_confirmed_failure_with_enough_evidence_stays_overridable(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        import json
+
+        from grapevine.cli import main
+
+        config = self._config(tmp_path, 50, 0.2)
+        assert main(["train", str(config), "--dry-run"]) == 2
+        assert not (tmp_path / "out").exists()
+        assert main(["train", str(config), "--dry-run", "--allow-flagged"]) == 0
+        gate = json.loads((tmp_path / "out" / "manifest.json").read_text(encoding="utf-8"))["audit_gate"]
+        assert gate["allowed_flagged"] and "reward_hacking" in gate["flagged_checks"]
+
+
+def test_malformed_gate_inputs_are_rejected_before_coercion() -> None:
+    import pytest
+
+    from grapevine.envs import VenueChoice
+    from grapevine.rl.gate import audit_gate
+    from grapevine.rl.rewards import RewardConfig
+
+    for seeds in ([-0.5], [True], ["2"], "12"):
+        with pytest.raises(ValueError, match="train_seeds"):
+            audit_gate(VenueChoice(), RewardConfig(), n_tasks=40, train_seeds=seeds)  # type: ignore[arg-type]
+    for allow in ("false", 1, None):
+        with pytest.raises(ValueError, match="allow_flagged"):
+            audit_gate(VenueChoice(), RewardConfig(), n_tasks=40, allow_flagged=allow)  # type: ignore[arg-type]
+    assert audit_gate(VenueChoice(), RewardConfig(), n_tasks=40, train_seeds=range(5)).passed

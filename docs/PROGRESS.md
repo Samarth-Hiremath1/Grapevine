@@ -780,3 +780,15 @@ Worktree `../grapevine-release-prep`, branch `release-prep/v0.3` off `main`
   starts `release.yml`.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-17 — v0.3 gate blocker
+
+- Done: reproduced and fixed a gate bug found on the pushed `3db3263`: a
+  failing check masked an inconclusive one, so `--allow-flagged` authorised a
+  run on insufficient evidence. Gate inputs validated strictly. Feng et al.
+  (2019) verified; README, note and announcement say what a team score cannot
+  establish; release checklist updated.
+- Next, Samarth's: review PR #3 on green CI; merge, tag and publish only with
+  approval.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.

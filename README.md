@@ -3,8 +3,8 @@
 **Could one agent get the answer without the information we meant it to need?**
 
 A multi-agent benchmark splits facts across agents so that they have to share
-them. If one agent can answer from its own view, the benchmark measures that
-agent, not the team. Grapevine checks for this offline, on a task generator or
+them. If one agent can answer alone, a high team score by itself
+cannot establish that the agents pooled their information. Grapevine checks for this offline, on a task generator or
 on your own saved prompts.
 
 ## See it in one command

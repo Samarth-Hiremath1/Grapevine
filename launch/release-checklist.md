@@ -2,7 +2,8 @@
 
 Sections 1 and 2 are the record of v0.1.0 and v0.2. `0.2.0` was merged to
 `main` (`6cba4e5`) but never tagged or published. Sections 3 to 5 now describe
-v0.3.0, prepared locally on `release-prep/v0.3` and not pushed.
+v0.3.0, on `release-prep/v0.3`, pushed and open as PR #3; not merged, tagged
+or published.
 
 **The rule for every step below.** No merge, no tag, no GitHub release, no PyPI
 upload and no announcement happens unless (a) every GitHub CI job has passed
@@ -81,12 +82,14 @@ as a tool, venue_choice, and smoke-tested GRPO wiring", with the body in
 
 ## 3. v0.3.0: push the branch and open the PR
 
-Nothing below has been done.
+Steps 1 and 2 are done: the branch was pushed and opened as
+https://github.com/Samarth-Hiremath1/Grapevine/pull/3. Nothing after that.
 
 1. Review `release-prep/v0.3` locally (cut from `origin/main` at `6cba4e5`; it
    carries the unpushed v0.2 merge record and the Apache-2.0 relicensing).
-2. Push it and open a PR to `main`. **CI gate:** all five CI jobs green on the
-   PR's head commit. Do not merge red, pending or partial.
+2. Push it and open a PR to `main`. **CI gate:** all seven CI jobs (core, docs,
+   package, rl-smoke, tests on 3.11, 3.12 and 3.13) green on the PR's head
+   commit. Do not merge red, pending or partial.
 3. Merge only with CI green on the head commit, then confirm CI is green on the
    merge commit.
 

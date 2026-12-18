@@ -195,7 +195,8 @@ def audit_gate(
         AuditGateError: If a check failed, or the shaping probe paid a wrong
             answer, and ``allow_flagged`` is false.
         InsufficientAuditError: If no check could classify the environment, or
-            some check was inconclusive.
+            some check was inconclusive, even when another check also failed
+            and ``allow_flagged`` is true.
         ValueError: If the environment declares no train/eval split, ``n_tasks``
             is not positive, ``seed`` is not an integer, ``trainable_agents`` is
             empty or names no agent, or the audited or dataset seeds leave the
@@ -203,6 +204,8 @@ def audit_gate(
     """
     if isinstance(n_tasks, bool) or not isinstance(n_tasks, int) or n_tasks < 1:
         raise ValueError(f"n_tasks must be a positive integer, got {n_tasks!r}")
+    if not isinstance(allow_flagged, bool):
+        raise ValueError(f"allow_flagged must be True or False, got {allow_flagged!r}")
     if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
         raise ValueError(f"seed must be an integer, got {seed!r}")
     split = env.seed_split()
@@ -232,7 +235,12 @@ def audit_gate(
             "tasks only."
         )
     if train_seeds is not None:
-        dataset = [int(s) for s in train_seeds]
+        if isinstance(train_seeds, (str, bytes)):
+            raise ValueError(f"train_seeds must be a sequence of integers, got {train_seeds!r}")
+        malformed = [s for s in train_seeds if isinstance(s, bool) or not isinstance(s, int)]
+        if malformed:
+            raise ValueError(f"train_seeds must be integers; got {malformed!r}")
+        dataset = list(train_seeds)
         if not dataset:
             raise ValueError("train_seeds is empty")
         stray = [s for s in dataset if s not in train]
@@ -256,7 +264,7 @@ def audit_gate(
         }
 
     card = audit(RewardedEnvironment(env, reward), n_tasks=n_tasks, seed=start)
-    if card.outcome == "insufficient":
+    if card.evidence_insufficient:
         reasons = [f"{r.check_id} is {r.status.value}" for r in card.results
                    if r.status is Status.INCONCLUSIVE] or ["no check ran"]
         raise InsufficientAuditError(

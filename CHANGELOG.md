@@ -51,7 +51,13 @@ merged to `main` but never tagged or published.
   refuses a variant id that appears in identical visible text, which carries
   no information.
 - `RewardConfig.from_mapping` rejects text and boolean values; `audit_gate`
-  validates `trainable_agents` and `seed`.
+  validates `trainable_agents`, `seed`, `train_seeds` (integers only, no
+  coercion) and `allow_flagged` (a bool).
+- The training gate refuses whenever a check is inconclusive or nothing ran,
+  even when another check also failed and `allow_flagged` is set. Before this,
+  a failure hid the inconclusive check and `--allow-flagged` trained on it. New
+  `ValidityCard.evidence_insufficient`; `outcome` and CLI exit codes for
+  ordinary audits are unchanged.
 
 ### Changed
 

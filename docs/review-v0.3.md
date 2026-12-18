@@ -30,7 +30,23 @@ committed.
 | `validate_grid` accepted string booleans, float seeds, duplicate models | minor | Rejected |
 | `CITATION.cff` version unchecked; CI hardcoded the version | minor | Test added; CI reads the version from metadata |
 | Docs site nav published development logs; index stale (thirteen checks) | minor | Nav reorganised into guide and research record; index rewritten |
-| Partial-input baselines and contrast sets not cited | minor | Cited after fetching (one id supplied by the reviewer was wrong; that work is marked UNVERIFIED) |
+| Partial-input baselines and contrast sets not cited | minor | Cited after fetching (one arXiv id supplied by the reviewer was wrong; Feng et al. 2019 was later verified at the ACL Anthology, P19-1554) |
+
+## Found after the PR was opened
+
+A further review of the pushed commit `3db3263` found a release blocker. With
+`configs/rl_smoke_cpu.yaml` changed to `audit.n_tasks: 10` and
+`reward.surfacing_weight: 0.2`, `grapevine train --allow-flagged --dry-run`
+exited 0 and wrote a manifest although `solo_solvability` was inconclusive and
+`reward_hacking` failed. `ValidityCard.outcome` reports `fail` ahead of
+`insufficient`, and the gate refused only on `insufficient`, so the failure
+masked the missing evidence and the override then authorised it. Reproduced
+locally before the fix. The gate now tests `ValidityCard.evidence_insufficient`,
+which ignores other failures; the same command exits 3 and writes nothing.
+Regression tests cover the card, the gate with and without the override, and
+the CLI dry-run path; a failure with enough evidence stays overridable and
+recorded. The same review found `train_seeds` and `allow_flagged` coerced
+(`[-0.5, True, "2"]`, `"false"`); both are now rejected.
 
 ## Not changed, with reasons
 
