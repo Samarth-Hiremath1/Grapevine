@@ -1,0 +1,29 @@
+{
+ "case_id": "I-04",
+ "case_name": "tiny original fixture, not upstream data",
+ "task_description": "**Task: Find the flag**\n\nDecide whether ANY line held by the team contains the substring \"ERROR\".\n\n**Your lines:**\nYou (Agent {agent_id}) hold: {input_shard}\n\nSubmit True or False.",
+ "agent_configs": [
+  {
+   "agent_id": 0,
+   "input_shard": "['ok: boot', 'ok: disk']",
+   "user_prompt": "**Task: Find the flag**\n\nDecide whether ANY line held by the team contains the substring \"ERROR\".\n\n**Your lines:**\nYou (Agent 0) hold: ['ok: boot', 'ok: disk']\n\nSubmit True or False."
+  },
+  {
+   "agent_id": 1,
+   "input_shard": "['warn: fan', 'ERROR: probe offline']",
+   "user_prompt": "**Task: Find the flag**\n\nDecide whether ANY line held by the team contains the substring \"ERROR\".\n\n**Your lines:**\nYou (Agent 1) hold: ['warn: fan', 'ERROR: probe offline']\n\nSubmit True or False."
+  },
+  {
+   "agent_id": 2,
+   "input_shard": "['ok: net']",
+   "user_prompt": "**Task: Find the flag**\n\nDecide whether ANY line held by the team contains the substring \"ERROR\".\n\n**Your lines:**\nYou (Agent 2) hold: ['ok: net']\n\nSubmit True or False."
+  }
+ ],
+ "expected_output": {
+  "per_agent_values": [
+   true,
+   true,
+   true
+  ]
+ }
+}

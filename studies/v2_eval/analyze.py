@@ -6,14 +6,22 @@ This is the script the pre-registration names, committed before any data
 exists. It is run once on the primary run, and whatever it prints is the
 result.
 
-It refuses three things, by raising rather than warning:
+It refuses four things, by raising rather than warning:
 
 * a run containing synthetic episodes (``CLAUDE.md`` rule 2: a results table
   containing one must fail to build);
 * a pilot run (a pilot checks the plumbing and the truncation rate; it is not a
   result);
 * an incomplete run presented as complete. An incomplete primary run can still
-  be analysed with ``--incomplete``, and the output says so in its first line.
+  be analysed with ``--incomplete``, and the output says so in its first line;
+* rows that do not form the pre-registered grid exactly: a duplicate
+  model x condition x objective x seed, a task id that does not match its seed or
+  is not a design seed, a model or cell outside the grid, a missing cell, or
+  fewer rows than the manifest records (added in v0.3, before any row is
+  indexed; the scoring rule is unchanged).
+
+``--check`` recomputes the results in memory and compares them byte for byte
+with the committed ``results.json`` and ``results.md``, writing nothing.
 
 Per cell it reports accuracy with an exact Clopper-Pearson interval, parse
 failures, truncations and decoy choices. Then the seven pre-registered paired
@@ -138,9 +146,56 @@ def paired_contrast(
     }
 
 
+def validate_grid(
+    manifest: Mapping[str, Any], episodes: Sequence[Mapping[str, Any]], *, allow_incomplete: bool
+) -> None:
+    """Refuse rows that do not form the unique model x condition x objective x seed grid.
+
+    Raises:
+        ValueError: On a duplicate cell, a task id that does not match its seed or
+            is not a design seed, a row outside the grid, fewer rows than the
+            manifest records, or (unless ``allow_incomplete``) a missing cell.
+    """
+    models = list(manifest["models"])
+    if len(set(models)) != len(models):
+        raise ValueError(f"the manifest lists a model twice: {models}")
+    seeds = set(DESIGN.seeds("primary"))
+    cells = set(CELLS)
+    completed = manifest.get("episodes_completed")
+    if completed is not None and len(episodes) != completed:
+        raise ValueError(
+            f"episodes.jsonl has {len(episodes)} rows but the manifest records "
+            f"{completed} completed episodes (truncated or padded file)"
+        )
+    seen: set[tuple[str, str, str, int]] = set()
+    for row in episodes:
+        cell = (row["condition"], row["objective"])
+        if row["model"] not in models or cell not in cells:
+            raise ValueError(f"row outside the grid: model {row['model']!r}, cell {cell}")
+        if isinstance(row["seed"], bool) or not isinstance(row["seed"], int):
+            raise ValueError(f"seed {row['seed']!r} is not an integer")
+        if not isinstance(row["correct"], bool):
+            raise ValueError(f"correct {row['correct']!r} for {row['task_id']} is not a boolean")
+        seed = row["seed"]
+        if row["task_id"] != f"hidden_profile_v2-{seed}":
+            raise ValueError(f"task id {row['task_id']!r} does not match seed {seed}")
+        if seed not in seeds:
+            raise ValueError(f"seed {seed} ({row['task_id']}) is not in the design's primary seeds")
+        key = (row["model"], cell[0], cell[1], seed)
+        if key in seen:
+            raise ValueError(f"duplicate row for {key}")
+        seen.add(key)
+    if not allow_incomplete:
+        missing = [(m, c, o, s) for m in models for c, o in CELLS for s in sorted(seeds)
+                   if (m, c, o, s) not in seen]
+        if missing:
+            raise ValueError(f"{len(missing)} grid cells are missing, first {missing[0]}")
+
+
 def analyze(run_dir: Path, *, allow_incomplete: bool = False) -> dict[str, Any]:
     """Every pre-registered number for one primary run."""
     manifest, episodes = load_run(run_dir, allow_incomplete=allow_incomplete)
+    validate_grid(manifest, episodes, allow_incomplete=allow_incomplete)
     result: dict[str, Any] = {
         "run": run_dir.name,
         "complete": manifest.get("complete"),
@@ -196,14 +251,41 @@ def markdown(result: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def check(run_dir: Path) -> list[str]:
+    """Recompute a committed run's results in memory and compare them with the files.
+
+    Writes nothing.
+
+    Returns:
+        The names of committed files that differ from the recomputation; empty
+        when both match byte for byte.
+    """
+    result = analyze(run_dir)
+    fresh = {
+        "results.json": json.dumps(result, indent=2) + "\n",
+        "results.md": markdown(result),
+    }
+    return [name for name, text in fresh.items()
+            if (run_dir / name).read_text(encoding="utf-8") != text]
+
+
 def main(argv: list[str] | None = None) -> int:
     """Analyse one primary run and write ``results.json`` and ``results.md`` into it."""
     parser = argparse.ArgumentParser(prog="python -m studies.v2_eval.analyze")
     parser.add_argument("run_dir")
     parser.add_argument("--incomplete", action="store_true",
                         help="analyse an incomplete run; the output says so")
+    parser.add_argument("--check", action="store_true",
+                        help="recompute in memory and compare with the committed files")
     args = parser.parse_args(argv)
     run_dir = Path(args.run_dir)
+    if args.check:
+        differ = check(run_dir)
+        for name in differ:
+            print(f"{run_dir / name} differs from a fresh analysis")
+        if not differ:
+            print(f"{run_dir.name}: results.json and results.md recompute byte-identically")
+        return 1 if differ else 0
     result = analyze(run_dir, allow_incomplete=args.incomplete)
     (run_dir / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     text = markdown(result)

@@ -22,6 +22,7 @@ import argparse
 import sys
 from dataclasses import fields
 from pathlib import Path
+from typing import NoReturn
 
 from grapevine.envs import REGISTRY, unavailable_reason
 from grapevine.envs.base import Env
@@ -59,18 +60,28 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     except KeyError as exc:
         raise SystemExit(str(exc).strip("\"'")) from exc
 
-    if args.only:
+    import math
+
+    if args.n < 1:
+        raise SystemExit(f"--n must be a positive integer, got {args.n}")
+    if not (math.isfinite(args.alpha) and 0.0 < args.alpha < 1.0):
+        raise SystemExit(f"--alpha must be a finite number strictly between 0 and 1, got {args.alpha}")
+    requested: tuple[str, ...] | None = None
+    if args.only is not None:
         requested = tuple(c.strip() for c in args.only.split(",") if c.strip())
+        if not requested:
+            raise SystemExit(f"--only names no check. Choose from: {', '.join(check_ids())}")
         unknown = [c for c in requested if c not in check_ids()]
         if unknown:
             raise SystemExit(
                 f"unknown check(s): {', '.join(unknown)}. "
                 f"Choose from: {', '.join(check_ids())}"
             )
-    else:
-        requested = None
 
-    card = audit(env, n_tasks=args.n, seed=args.seed, alpha=args.alpha, only=requested)
+    try:
+        card = audit(env, n_tasks=args.n, seed=args.seed, alpha=args.alpha, only=requested)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     if args.out:
         out = Path(args.out)
@@ -83,16 +94,37 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     else:
         print(card.to_markdown(), end="")
 
-    # Exit 2 on a failing card so this is usable as a CI gate. Warnings do not
-    # fail the command: a limitation that is reported and understood is not the
-    # same as an environment that does not measure what it claims.
-    if not card.passed:
+    # Exit 2 on a confirmed failure, so this is usable as a CI gate; 3 when the
+    # evidence is insufficient (nothing ran, or a check was inconclusive); 0 when
+    # no failure was confirmed. Warnings do not fail the command. Skips are
+    # always listed, and a partial selection always says so.
+    ran = [r for r in card.results if r.status.value != "skipped"]
+    skipped = [r.check_id for r in card.results if r.status.value == "skipped"]
+    from grapevine.audit import CHECK_IDS
+
+    scope = (
+        f"{len(ran)} of {len(card.results)} selected checks ran"
+        + (f" (coverage partial: {len(card.results)} of {len(CHECK_IDS)} checks selected)"
+           if card.coverage == "partial" else "")
+        + (f"; skipped: {', '.join(skipped)}" if skipped else "")
+    )
+    if card.outcome == "fail":
+        print(f"\naudit FAILED: {', '.join(card.flagged_checks)} ({scope})", file=sys.stderr)
+        return 2
+    if card.outcome == "insufficient":
+        inconclusive = [r.check_id for r in card.results if r.status.value == "inconclusive"]
+        why = f"inconclusive: {', '.join(inconclusive)}" if inconclusive else "no check ran"
         print(
-            f"\naudit FAILED: {', '.join(card.flagged_checks)}",
+            f"\naudit INSUFFICIENT for {env.name} v{env.version}: no confirmed failure, but "
+            f"{why} ({scope}). This card authorises nothing.",
             file=sys.stderr,
         )
-        return 2
-    print(f"\naudit passed ({card.verdict.value}) for {env.name} v{env.version}", file=sys.stderr)
+        return 3
+    print(
+        f"\naudit: no confirmed failure for {env.name} v{env.version} "
+        f"(verdict {card.verdict.value}; {scope})",
+        file=sys.stderr,
+    )
     return 0
 
 
@@ -106,7 +138,7 @@ def _cmd_train(args: argparse.Namespace) -> int:
     """Run GRPO from a config, after the audit gate."""
     import json
 
-    from grapevine.rl.gate import AuditGateError
+    from grapevine.rl.gate import AuditGateError, InsufficientAuditError
 
     if not args.dry_run:
         try:
@@ -121,6 +153,12 @@ def _cmd_train(args: argparse.Namespace) -> int:
     except AuditGateError as exc:
         print(str(exc), file=sys.stderr)
         return 2
+    except InsufficientAuditError as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+    except ValueError as exc:
+        print(f"invalid training config: {exc}", file=sys.stderr)
+        return 1
     print(
         json.dumps(
             {
@@ -271,9 +309,25 @@ def _add_env_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--out", type=str, default=None, help="output file (JSONL/MD)")
 
 
+EXIT_USAGE = 64
+
+
+class _Parser(argparse.ArgumentParser):
+    """An argument parser whose usage errors exit 64, not 2.
+
+    2 means a confirmed audit failure or a refused training run, so a mistyped
+    flag must not look like one to a CI step that expects it.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        """Print usage and exit with ``EXIT_USAGE``."""
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the top-level argument parser."""
-    parser = argparse.ArgumentParser(prog="grapevine", description=__doc__)
+    parser = _Parser(prog="grapevine", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_audit = sub.add_parser(
@@ -290,6 +344,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_audit.add_argument(
         "--only", default=None, help="comma-separated check ids to run instead of all"
+    )
+    p_audit.epilog = (
+        "exit status: 0 no confirmed failure; 2 confirmed failure; 3 insufficient "
+        "evidence (nothing ran, or a check was inconclusive); 64 usage error"
     )
     p_audit.add_argument(
         "--out",

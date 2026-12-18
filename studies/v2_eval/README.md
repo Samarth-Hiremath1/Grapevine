@@ -8,8 +8,9 @@ dates, in the order they happened.
 **Read this first.** The eval found a flaw in the environment it was run on.
 `hidden_profile_v2` passed the audit battery as it stood. The battery then
 turned out to lack a probe: an agent that applies the scoring rule to its own
-private facts alone gets the answer every time (300/300 agents on these tasks),
-and one of the three models partly did that. The probe is now in the battery
+private facts alone gets the answer every time (300/300 agents on these tasks).
+`gpt-4o-mini`, with the objective unstated, voted for gold 125 times in 300:
+above chance and consistent with that rule, but not evidence that it used it. The probe is now in the battery
 and v2 fails it. Written up as A2 in [`docs/audit.md`](../../docs/audit.md); the
 investigation is [`h1_investigation.md`](h1_investigation.md). Every number
 below was produced on v2 as it is, and is read with that in mind.
@@ -194,3 +195,40 @@ uv run python -m studies.v2_eval.report --check
 The first command rewrites `results.json` and `results.md` from the committed
 episodes; `git diff` should show nothing. Re-running the calls themselves costs
 money and needs a key; see the pre-registration §9.
+
+## The front-page summary, as it stood through v0.2
+
+*Moved here verbatim from the repository README in v0.3.*
+
+### v0.2: the pre-registered eval on `hidden_profile_v2`
+
+Three models, 100 held-out tasks, six cells each, pre-registered before any
+call; $1.28 for the run. Read model by model against the pre-registration in
+[`studies/v2_eval/README.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/studies/v2_eval/README.md):
+
+- `gpt-5.6-luna`: with the objective stated, the communicating team was
+  within 3 points of one agent holding every fact (95% interval [−2, +8]). No
+  gap detected, but **not a replication**: the agent who decides can reach the
+  answer from its own private facts, and pooling was not measured.
+- `gpt-6-luna` missed the pre-registered prediction, and no pre-registered
+  reading applies.
+- `gpt-4o-mini` scored 62/100 with every fact and the objective stated, below
+  the 90% the pre-registration required, so its contrasts are capability
+  results, not coordination results.
+
+The eval also found a single-agent shortcut in `hidden_profile_v2` that the
+audit battery had no probe for. The probe is now in the battery and v2 fails it
+(A2 in [`docs/audit.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/audit.md)). An external review then found more
+(`docs/review-v0.2.md`), and the response to each finding is in
+[`docs/review-v0.2-response.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/review-v0.2-response.md).
+
+**What a passing card means.** That no check confirmed a validity failure at the
+sample size audited. It is never a guarantee against shortcuts. A card separates
+a confirmed failure (`fail`: a leak, or a single view that lets a probe commit
+to the answer and never be wrong) from a measured partial-information advantage
+(`measured`: what one agent can do, with an interval and the audit's power)
+and from too little evidence (`inconclusive`). For a task decided by summed
+evidence, some agent's view always carries some information about the answer,
+under assumptions stated in [`docs/validity-card.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/validity-card.md); the
+card measures how much, and leaves judging it to you.
+

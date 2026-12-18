@@ -49,6 +49,10 @@ jobs:
         run: .venv/bin/python -m studies.v2_eval.h1_investigation --check
       - name: v2 eval results block matches the analysis output
         run: .venv/bin/python -m studies.v2_eval.report --check
+      - name: v2 primary results recompute from the raw rows, in memory
+        run: .venv/bin/python -m studies.v2_eval.analyze --check studies/v2_eval/runs/20261116T091238Z_primary
+      - name: Shortcut replay and matched-input controls are reproducible
+        run: .venv/bin/python -m studies.matched_inputs --check
       - name: Review follow-up is reproducible
         run: .venv/bin/python -m studies.v2_eval.review_followup --check
       - name: Battery false-fail measurement is reproducible
@@ -153,7 +157,9 @@ jobs:
           uv venv /tmp/wheel-env
           uv pip install --python /tmp/wheel-env/bin/python dist/*.whl
           cd /tmp
-          /tmp/wheel-env/bin/python -c "import grapevine; assert grapevine.__version__ == '0.2.0'"
+          # The installed metadata, the package and pyproject.toml must agree.
+          expected=$(uv run --no-project python -c "import tomllib; print(tomllib.load(open('$GITHUB_WORKSPACE/pyproject.toml','rb'))['project']['version'])")
+          /tmp/wheel-env/bin/python -c "import grapevine, importlib.metadata as m, sys; v = m.version('grapevine-mas'); assert v == grapevine.__version__ == sys.argv[1], (v, grapevine.__version__, sys.argv[1])" "$expected"
           /tmp/wheel-env/bin/grapevine envs
           for example in "$GITHUB_WORKSPACE"/examples/[0-9][0-9]_*.py; do
             /tmp/wheel-env/bin/python "$example" > /dev/null

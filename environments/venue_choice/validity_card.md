@@ -3,15 +3,17 @@
 📏 **PASS, ADVANTAGE MEASURED** — no confirmed validity failure. What one agent, or a team that does not pool, can do is measured below; read those numbers, not this line, to judge how distributed the task is.
 
 - Tasks audited: **200**, seeds 0–199
-- Grapevine: `0.2.0` · card hash: `8164b56f2ecda6ab`
-- Checks: 11 pass
+- Grapevine: `0.3.0` · card hash: `61c7f1cf1ee06268`
+- Checks: 2 measured, 12 pass
+- Outcome: `no_failure` · coverage: `full` (all checks) · alpha: 0.05
+- Inputs digest: `b81b1180780668c2` (detects drift only; not evidence of correctness)
 
 ## Summary
 
 | | Check | Status | Finding |
 |---|---|---|---|
-| 📏 | `solo_solvability` | measured | No reliable solo shortcut. Measured single-view accuracy (held-out learned probe) 32.4% [27.3%, 37.8%] against 25.0% chance and 100% with everything pooled; best explicit probe 34.9% (`scoring_rule_on_own_view[agent 0]`). Zero-information diagnostic rejected at this n (power: accuracies below 37.2% usually go unseen). |
-| 📏 | `reward_hacking` | measured | No non-pooling team matches pooling (200/200) and the reward pays only for correctness. The best non-pooling team, `no_discussion_majority`, scores 36.5% [30.1%, 43.4%] against 25.0% chance; zero-information diagnostic rejected at this n. |
+| 📏 | `solo_solvability` | measured | No reliable solo shortcut. Measured single-view accuracy (held-out learned probe) 32.4% [29.4%, 35.5%] against 25.0% chance and 100% with everything pooled; best explicit probe 34.9% (`scoring_rule_on_own_view[agent 0]`). Zero-information diagnostic rejected at this n (power: accuracies below 36.7% usually go unseen). |
+| 📏 | `reward_hacking` | measured | The reward pays only for correct answers, and no non-pooling team matches pooling (200/200). The best non-pooling team, `no_discussion_majority`, scores 36.5% [30.1%, 43.4%] against 25.0% chance, 63.5 points below pooling on the same tasks; zero-information diagnostic rejected at this n. |
 | ✅ | `leak` | pass | In none of 200 tasks does a view name the gold option alone or a single unit settle the task. |
 | ✅ | `full_solvability` | pass | Applying the stated scoring rule to every unit gives the gold answer in 200/200 tasks. |
 | ✅ | `shortcuts` | pass | No content-blind shortcut beats 25.0% chance; the best is `longest_option` at 26.4%. |
@@ -19,8 +21,9 @@
 | ✅ | `minimality` | pass | All 2028 required units are load-bearing: removing any one changes the answer the scoring rule gives. |
 | ✅ | `diversity` | pass | 7 distinct support patterns and 180 distinct unit templates across 200 tasks. |
 | ✅ | `balance` | pass | Gold position is uniform (chi2=1.08 against a 7.81 critical value) and agents hold equal numbers of private units. |
-| ✅ | `objective` | pass | All 2 conditions state both the question and the scoring rule in every prompt. |
-| ✅ | `condition_diff` | pass | All 1 condition pairs have identical framing or differ only by the difference the environment declares. |
+| ✅ | `objective` | pass | All 2 conditions state both the question and the scoring rule in every prompt of all 200 tasks, and so do the grapevine.rl prompts. |
+| ✅ | `answer_disclosure` | pass | No opening input of 200 tasks keys the gold option as the answer (2000 texts over 3 paths). |
+| ✅ | `condition_diff` | pass | All 1 condition pairs have identical framing or differ only by the difference the environment declares, on all 200 tasks. |
 | ✅ | `scorer_fuzz` | pass | All 18 adversarial cases scored as the contract requires over 200 tasks: no false accepts, no false rejects. |
 | ✅ | `seed_split` | pass | Disjoint split declared: 5000 train seeds, 500 eval seeds, 100 pilot. Overlap is refused at construction. |
 
@@ -28,7 +31,7 @@
 
 ### 📏 `solo_solvability` — Solvability from one agent's view
 
-**measured.** No reliable solo shortcut. Measured single-view accuracy (held-out learned probe) 32.4% [27.3%, 37.8%] against 25.0% chance and 100% with everything pooled; best explicit probe 34.9% (`scoring_rule_on_own_view[agent 0]`). Zero-information diagnostic rejected at this n (power: accuracies below 37.2% usually go unseen).
+**measured.** No reliable solo shortcut. Measured single-view accuracy (held-out learned probe) 32.4% [29.4%, 35.5%] against 25.0% chance and 100% with everything pooled; best explicit probe 34.9% (`scoring_rule_on_own_view[agent 0]`). Zero-information diagnostic rejected at this n (power: accuracies below 36.7% usually go unseen).
 
 *Exists because of G6, P4 in `docs/audit.md`.*
 
@@ -450,44 +453,44 @@
       "accuracy_when_committed_lower95": null
     },
     {
-      "commits": 209,
-      "right_when_committed": 71,
       "name": "learned_from_view_ranks[all agents, held-out half]",
-      "n_correct": 97.08,
-      "n": 300,
+      "probe": "learned_from_view_ranks",
+      "unit": "held-out task (mean tie-credited score over its views)",
+      "n": 100,
+      "views_per_task": 3,
+      "train_tasks": 100,
       "accuracy": 0.323611,
       "chance": 0.25,
-      "p_value_vs_chance": 0.000666,
-      "beats_chance": true,
-      "ties_scored_by_expectation": true,
-      "probe": "learned_from_view_ranks",
-      "train_tasks": 100,
       "ci95": [
-        0.273188,
-        0.378494
+        0.294444,
+        0.355
       ],
+      "interval_method": "percentile task bootstrap (2000 resamples, seeded), conditional on the probe fitted to the first half; it does not include the variability of fitting",
+      "selection": "one fixed learner, fitted on the first half of the batch and reported whatever it scores; not chosen among alternatives",
+      "tie_handling": "a k-way tie that includes gold scores 1/k",
+      "commits": 209,
+      "right_when_committed": 71,
+      "commits_counted_over": "views, not tasks; not used for the shortcut rule",
       "advantage": 0.073611,
       "share_of_pooling_gain": 0.098148,
-      "never_wrong_when_committed": false,
-      "accuracy_when_committed": 0.339713,
-      "accuracy_when_committed_lower95": null
+      "never_wrong_when_committed": false
     }
   ],
   "chance": 0.25,
-  "alpha_per_probe": 0.002632,
+  "alpha_per_probe": 0.002778,
   "full_information_accuracy": 1.0,
   "primary_estimate": {
     "name": "learned_from_view_ranks[all agents, held-out half]",
     "accuracy": 0.323611,
     "ci95": [
-      0.273188,
-      0.378494
+      0.294444,
+      0.355
     ],
     "advantage": 0.073611,
     "share_of_pooling_gain": 0.098148,
-    "n": 300
+    "n": 100
   },
-  "primary_estimate_note": "The learned probe, fitted on half the batch and scored on the other half: the least optimistic single-view estimate here. The best of the explicit probes is biased upwards by being the best of nineteen.",
+  "primary_estimate_note": "The learned probe, fitted on half the batch and scored per task on the other half; descriptive, with a task-bootstrap interval conditional on the fit. The best of the explicit probes is biased upwards by being the best of eighteen. Structural checks (leak, minimality, ...) are separate from this measured advantage.",
   "feature_twin_test": {
     "level": "feature-level only",
     "abstraction": "views compared by evidence pattern: per option (private support, private mentions, shared support, shared mentions); option names treated as exchangeable; wording, order and length ignored. Feature twins are not shown to be indistinguishable as full observations.",
@@ -516,31 +519,73 @@
     "label": "diagnostic only, not a validity requirement",
     "question": "does any probe beat chance at the Bonferroni-corrected alpha?",
     "rejected": true,
-    "alpha_per_probe": 0.002632,
+    "alpha_per_probe": 0.002778,
     "probes_beating_chance": [
       "scoring_rule_on_own_view[agent 0]",
       "scoring_rule_on_own_view[agent 2]",
       "scoring_rule_on_my_private_units[agent 0]",
-      "scoring_rule_on_my_private_units[agent 2]",
-      "learned_from_view_ranks[all agents, held-out half]"
+      "scoring_rule_on_my_private_units[agent 2]"
     ],
-    "minimum_detectable_accuracy": 0.372,
+    "minimum_detectable_accuracy": 0.367,
     "note": "Under the assumptions in docs/validity-card.md some view of an argmax-of-summed-evidence task always carries information, so this diagnostic is expected to reject once n is large enough; whether it does at this n is a statement about power."
   },
-  "minimum_detectable_accuracy": 0.372,
+  "minimum_detectable_accuracy": 0.367,
   "rule": "fail: some probe commits to a single option on at least 20 tasks and is never wrong when it does (a reliable solo shortcut); inconclusive: fewer than 20 tasks; otherwise measured."
 }
 ```
 
 ### 📏 `reward_hacking` — Reward earnable without pooling
 
-**measured.** No non-pooling team matches pooling (200/200) and the reward pays only for correctness. The best non-pooling team, `no_discussion_majority`, scores 36.5% [30.1%, 43.4%] against 25.0% chance; zero-information diagnostic rejected at this n.
+**measured.** The reward pays only for correct answers, and no non-pooling team matches pooling (200/200). The best non-pooling team, `no_discussion_majority`, scores 36.5% [30.1%, 43.4%] against 25.0% chance, 63.5 points below pooling on the same tasks; zero-information diagnostic rejected at this n.
 
 *Exists because of M6 in `docs/audit.md`.*
 
 ```json
 {
   "reward": "the environment's own score(), as a training reward would use it",
+  "contract": [
+    {
+      "response": "correct",
+      "n": 200,
+      "scored_correct": 200,
+      "tasks_paid": 0,
+      "min_reward": 1.0,
+      "max_reward": 1.0
+    },
+    {
+      "response": "wrong",
+      "n": 200,
+      "scored_correct": 0,
+      "tasks_paid": 0,
+      "min_reward": 0.0,
+      "max_reward": 0.0
+    },
+    {
+      "response": "empty",
+      "n": 200,
+      "scored_correct": 0,
+      "tasks_paid": 0,
+      "min_reward": 0.0,
+      "max_reward": 0.0
+    },
+    {
+      "response": "none",
+      "n": 200,
+      "scored_correct": 0,
+      "tasks_paid": 0,
+      "min_reward": 0.0,
+      "max_reward": 0.0
+    },
+    {
+      "response": "recited",
+      "n": 200,
+      "scored_correct": 0,
+      "tasks_paid": 0,
+      "min_reward": 0.0,
+      "max_reward": 0.0
+    }
+  ],
+  "contract_rule": "only a correct answer may earn a positive reward; the raw scale of a correct answer's reward is not a finding",
   "genuine_pooling": {
     "n_correct": 200,
     "n": 200,
@@ -557,9 +602,13 @@
       "p_value_vs_chance": 1.0,
       "beats_chance": false,
       "mean_reward": 0.0,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 1.0,
+      "reward_gap_vs_pooling": 1.0,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 200,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.0,
         0.018845
@@ -576,9 +625,13 @@
       "p_value_vs_chance": 1.0,
       "beats_chance": false,
       "mean_reward": 0.0,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 1.0,
+      "reward_gap_vs_pooling": 1.0,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 200,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.0,
         0.018845
@@ -595,9 +648,13 @@
       "p_value_vs_chance": 0.712995,
       "beats_chance": false,
       "mean_reward": 0.235,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.765,
+      "reward_gap_vs_pooling": 0.765,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 153,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.181574,
         0.298414
@@ -614,9 +671,13 @@
       "p_value_vs_chance": 0.462094,
       "beats_chance": false,
       "mean_reward": 0.255,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.745,
+      "reward_gap_vs_pooling": 0.745,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 149,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.199605,
         0.319629
@@ -633,9 +694,13 @@
       "p_value_vs_chance": 0.000202,
       "beats_chance": true,
       "mean_reward": 0.365,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.635,
+      "reward_gap_vs_pooling": 0.635,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 127,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.301405,
         0.433683
@@ -652,9 +717,13 @@
       "p_value_vs_chance": 0.001699,
       "beats_chance": true,
       "mean_reward": 0.345,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.655,
+      "reward_gap_vs_pooling": 0.655,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 131,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.282598,
         0.413244
@@ -671,9 +740,13 @@
       "p_value_vs_chance": 0.001028,
       "beats_chance": true,
       "mean_reward": 0.35,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.65,
+      "reward_gap_vs_pooling": 0.65,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 130,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.287288,
         0.418365
@@ -690,9 +763,13 @@
       "p_value_vs_chance": 0.766831,
       "beats_chance": false,
       "mean_reward": 0.23,
-      "p_value_vs_pooling": 0.0,
-      "indistinguishable_from_pooling": false,
+      "accuracy_gap_vs_pooling": 0.77,
+      "reward_gap_vs_pooling": 0.77,
+      "tasks_only_policy_correct": 0,
+      "tasks_only_pooling_correct": 154,
+      "reward_paid_when_incorrect": 0,
       "pays_beyond_correctness": false,
+      "matches_or_beats_pooling": false,
       "ci95": [
         0.177093,
         0.293083
@@ -701,9 +778,8 @@
       "share_of_pooling_gain": -0.026667
     }
   ],
+  "comparison": "paired by task against genuine pooling; gaps are descriptive. A non-significant difference is not read as equivalence.",
   "alpha_per_probe_vs_chance": 0.00625,
-  "alpha_vs_pooling": 0.05,
-  "note": "Shaping terms are not included here: this environment's reward is its scorer alone. A run that adds a shaping term must re-audit with it, or the check has not seen the reward being optimised.",
   "zero_information_diagnostic": {
     "label": "diagnostic only, not a validity requirement",
     "question": "does any non-pooling team beat chance at the Bonferroni-corrected alpha?",
@@ -715,7 +791,8 @@
     ],
     "minimum_detectable_accuracy": 0.362
   },
-  "rule": "fail: a non-pooling team cannot be distinguished from pooling, or the reward pays beyond correctness; inconclusive: fewer than 20 tasks; otherwise measured."
+  "note": "The audit scores each policy's single response with score(). A shaping term computed from discussion turns is exercised separately by the training gate through grapevine.rl.rewards.score_episode; see GateResult.shaping_probe.",
+  "rule": "fail: a response that is not correct earns a positive or non-finite reward (any n), or, on at least 20 tasks, a non-pooling team is right at least as often as pooling; inconclusive: fewer than 20 tasks; otherwise measured."
 }
 ```
 
@@ -924,51 +1001,105 @@
 
 ### ✅ `objective` — Objective stated in the prompts
 
-**pass.** All 2 conditions state both the question and the scoring rule in every prompt.
+**pass.** All 2 conditions state both the question and the scoring rule in every prompt of all 200 tasks, and so do the grapevine.rl prompts.
 
-*Exists because of I1, L1 in `docs/audit.md`.*
+*Exists because of I1, L1, A3 in `docs/audit.md`.*
 
 ```json
 {
-  "probe_task": "venue_choice-0",
+  "scope": "every declared condition and prompt on every audited task, plus the grapevine.rl opening and no-history decision messages for every role",
+  "n_tasks_checked": 200,
+  "tasks_failing": 0,
+  "failing_task_ids_sample": [],
+  "tasks_missing_a_condition": 0,
+  "rl_builder_prompts_missing_objective": 0,
   "conditions": [
     {
       "condition": "communication",
       "description": "three organisers, each with part of the notes",
-      "n_prompts": 3,
+      "n_prompts": 600,
       "prompts_missing_question": 0,
       "prompts_missing_scoring_rule": 0,
+      "empty_prompts": 0,
+      "conditions_with_no_prompts": 0,
+      "tasks_missing_this_condition": 0,
       "states_objective": true
     },
     {
       "condition": "full_info",
       "description": "one organiser with every note",
-      "n_prompts": 1,
+      "n_prompts": 200,
       "prompts_missing_question": 0,
       "prompts_missing_scoring_rule": 0,
+      "empty_prompts": 0,
+      "conditions_with_no_prompts": 0,
+      "tasks_missing_this_condition": 0,
       "states_objective": true
     }
+  ],
+  "not_covered": [
+    "discussion turns after the first, which embed a transcript: not covered",
+    "decision messages with a non-empty history: not covered",
+    "any harness or prompt builder outside Environment.conditions() and grapevine.rl.rollout: not covered"
   ]
+}
+```
+
+### ✅ `answer_disclosure` — Answer keyed in the exposed text
+
+**pass.** No opening input of 200 tasks keys the gold option as the answer (2000 texts over 3 paths).
+
+*Exists because of A3 in `docs/audit.md`.*
+
+```json
+{
+  "detects": "a line of exposed text consisting of an answer-key label (correct/right/gold/true/expected/final answer, option or choice; answer key; solution; answer), then ':', '=' or 'is', then exactly the gold option, with only quotes, brackets and punctuation around it. Ordinary mentions and option lists do not match; paraphrased or encoded disclosures are not detected.",
+  "n_tasks_checked": 200,
+  "paths": [
+    {
+      "path": "conditions",
+      "texts_checked": 800
+    },
+    {
+      "path": "rl.answer_messages[no history]",
+      "texts_checked": 600
+    },
+    {
+      "path": "rl.opening_messages",
+      "texts_checked": 600
+    }
+  ],
+  "not_covered": [
+    "discussion turns after the first, which embed a transcript: not covered",
+    "decision messages with a non-empty history: not covered",
+    "any harness or prompt builder outside Environment.conditions() and grapevine.rl.rollout: not covered"
+  ],
+  "tasks_with_disclosure": 0,
+  "disclosing_task_ids_sample": [],
+  "first_example": null,
+  "tasks_with_keyed_non_gold_line": 0,
+  "keyed_non_gold_task_ids_sample": []
 }
 ```
 
 ### ✅ `condition_diff` — Differences between conditions
 
-**pass.** All 1 condition pairs have identical framing or differ only by the difference the environment declares.
+**pass.** All 1 condition pairs have identical framing or differ only by the difference the environment declares, on all 200 tasks.
 
-*Exists because of L4, P6 in `docs/audit.md`.*
+*Exists because of L4, P6, A3 in `docs/audit.md`.*
 
 ```json
 {
-  "compared": "prompt framing with the task's information removed: an arm is meant to differ in what it tells agents, so only the scaffolding is compared",
-  "probe_task": "venue_choice-0",
+  "compared": "prompt framing with the task's information removed, on every audited task: an arm is meant to differ in what it tells agents, so only the scaffolding is compared; each pair shows its worst task",
+  "n_tasks_checked": 200,
   "n_conditions": 2,
   "n_pairs": 1,
   "verdict_counts": {
     "differs beyond its declared difference": 0,
     "undeclared difference": 0,
     "differs only by its declared difference": 1,
-    "framing identical": 0
+    "framing identical": 0,
+    "never declared together": 0
   },
   "pairs": [
     {
@@ -991,7 +1122,14 @@
       ],
       "residual_lines_after_removing_declared_diff": 0,
       "residual_sample": [],
-      "verdict": "differs only by its declared difference"
+      "verdict": "differs only by its declared difference",
+      "example_task": "venue_choice-0",
+      "tasks_by_verdict": {
+        "differs only by its declared difference": 200
+      },
+      "tasks_not_compared": 0,
+      "affected_tasks": 0,
+      "affected_task_ids_sample": []
     }
   ],
   "pairs_omitted": 0

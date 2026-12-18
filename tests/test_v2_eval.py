@@ -253,3 +253,110 @@ class TestAnalysisMaths:
 
     def test_seven_contrasts_are_preregistered(self) -> None:
         assert len(analyze.CONTRASTS) == 7
+
+
+class TestTheGridIsEnforced:
+    """analyze() refuses rows that do not form the pre-registered grid exactly.
+
+    Before v0.3 it indexed rows by task id with a dict, so a duplicate row
+    silently replaced its twin and a missing or foreign row only surfaced, if at
+    all, as a pairing error.
+    """
+
+    MODEL = "m"
+
+    def _run(self, tmp_path: Path, rows: list[dict[str, object]], expected: int | None = None) -> Path:
+        run_dir = tmp_path / "primary"
+        run_dir.mkdir(parents=True)
+        n = len(DESIGN.primary_seeds) * len(CELLS)
+        (run_dir / "manifest.json").write_text(json.dumps({
+            "synthetic": False, "phase": "primary", "complete": True, "models": [self.MODEL],
+            "episodes_expected": n if expected is None else expected,
+            "episodes_completed": n if expected is None else expected,
+        }))
+        (run_dir / "episodes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return run_dir
+
+    def _rows(self) -> list[dict[str, object]]:
+        return [
+            {"task_id": f"hidden_profile_v2-{seed}", "seed": seed, "model": self.MODEL,
+             "condition": c, "objective": o, "correct": seed % 2 == 0, "parse_failure": False,
+             "truncated": False, "answer": "A", "decoy": "B"}
+            for c, o in CELLS for seed in DESIGN.primary_seeds
+        ]
+
+    def test_a_complete_grid_is_analysed(self, tmp_path: Path) -> None:
+        result = analyze.analyze(self._run(tmp_path, self._rows()))
+        assert result["cells"][self.MODEL]["full_info/stated"]["n"] == len(DESIGN.primary_seeds)
+
+    def test_a_duplicate_row_is_refused(self, tmp_path: Path) -> None:
+        rows = self._rows()
+        rows[5] = dict(rows[4])
+        with pytest.raises(ValueError, match="duplicate"):
+            analyze.analyze(self._run(tmp_path, rows))
+
+    def test_a_missing_cell_is_refused(self, tmp_path: Path) -> None:
+        rows = [r for r in self._rows() if (r["condition"], r["objective"]) != CELLS[2]]
+        with pytest.raises(ValueError, match="missing"):
+            analyze.analyze(self._run(tmp_path, rows, expected=len(rows)))
+
+    def test_a_wrong_task_id_is_refused(self, tmp_path: Path) -> None:
+        rows = self._rows()
+        rows[0] = {**rows[0], "task_id": "hidden_profile_v2-1", "seed": 1}
+        with pytest.raises(ValueError, match="not in the design"):
+            analyze.analyze(self._run(tmp_path, rows))
+        rows = self._rows()
+        rows[0] = {**rows[0], "task_id": "hidden_profile_v2-99999"}
+        with pytest.raises(ValueError, match="does not match"):
+            analyze.analyze(self._run(tmp_path / "b", rows))
+
+    def test_a_truncated_episodes_file_is_refused(self, tmp_path: Path) -> None:
+        rows = self._rows()[:-7]
+        with pytest.raises(ValueError, match="manifest"):
+            analyze.analyze(self._run(tmp_path, rows))
+
+    def test_an_unknown_model_or_cell_is_refused(self, tmp_path: Path) -> None:
+        rows = self._rows()
+        rows[0] = {**rows[0], "model": "other"}
+        with pytest.raises(ValueError, match="outside the grid"):
+            analyze.analyze(self._run(tmp_path, rows))
+
+
+class TestRecomputation:
+    def test_the_committed_primary_results_recompute_exactly(self) -> None:
+        run_dir = Path("studies/v2_eval/runs/20261116T091238Z_primary")
+        before = {p.name: p.read_bytes() for p in run_dir.iterdir()}
+        assert analyze.check(run_dir) == []
+        assert {p.name: p.read_bytes() for p in run_dir.iterdir()} == before
+
+    def test_a_tampered_result_is_detected(self, tmp_path: Path) -> None:
+        import shutil
+
+        src = Path("studies/v2_eval/runs/20261116T091238Z_primary")
+        dst = tmp_path / src.name
+        shutil.copytree(src, dst)
+        data = json.loads((dst / "results.json").read_text())
+        data["cells"]["gpt-4o-mini"]["full_info/stated"]["correct"] += 1
+        (dst / "results.json").write_text(json.dumps(data, indent=2) + "\n")
+        assert "results.json" in analyze.check(dst)
+
+
+def test_grid_rows_must_have_real_types() -> None:
+    import json
+    from pathlib import Path
+
+    import pytest
+
+    from studies.v2_eval.analyze import validate_grid
+
+    run = Path("studies/v2_eval/runs/20261116T091238Z_primary")
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in (run / "episodes.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    for mutate, message in ((lambda r: r.update(correct="false"), "not a boolean"),
+                            (lambda r: r.update(seed=float(r["seed"]) + 0.4), "not an integer")):
+        broken = [dict(r) for r in rows]
+        mutate(broken[0])
+        with pytest.raises(ValueError, match=message):
+            validate_grid(manifest, broken, allow_incomplete=False)
+    with pytest.raises(ValueError, match="twice"):
+        validate_grid({**manifest, "models": [*manifest["models"], manifest["models"][0]]}, rows, allow_incomplete=False)

@@ -1,6 +1,7 @@
 # Announcement draft
 
-Not posted. For Samarth to edit and post, if at all. It contains no numbers;
+Not posted. Written for v0.2 and not updated for v0.3. For Samarth to edit
+and post, if at all. It contains no numbers;
 the documents it points to register theirs in `docs/claims.yaml`.
 
 ---
@@ -25,7 +26,9 @@ the audit misses, and they are listed in the docs.
 
 Then I ran a small pre-registered eval on the environment built to pass it, and
 the eval found a hole in the audit: one agent could answer from its own private
-notes, and one of the three models partly did. The probe is now in the audit,
+notes, so a high team score by itself could not establish that the agents
+pooled their information, and one model scored above chance alone,
+consistent with doing so. The probe is now in the audit,
 the environment fails it, and both are in the write-up, not fixed out of sight.
 
 What is and is not in it:

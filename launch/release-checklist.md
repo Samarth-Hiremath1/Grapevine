@@ -1,4 +1,9 @@
-# Release checklist: v0.1.0, then v0.2.0 — for Samarth's approval
+# Release checklist — for Samarth's approval
+
+Sections 1 and 2 are the record of v0.1.0 and v0.2. `0.2.0` was merged to
+`main` (`6cba4e5`) but never tagged or published. Sections 3 to 5 now describe
+v0.3.0, on `release-prep/v0.3`, pushed and open as PR #3; not merged, tagged
+or published.
 
 **The rule for every step below.** No merge, no tag, no GitHub release, no PyPI
 upload and no announcement happens unless (a) every GitHub CI job has passed
@@ -6,8 +11,8 @@ on the exact commit concerned, and (b) Samarth has approved that specific
 step. A red, pending, cancelled or partial run means stop. CI passing elsewhere,
 or locally, does not count.
 
-Done so far: the v0.1.0 PR is opened (step 1), with Samarth's approval to
-prepare and open it. Nothing has been merged, tagged, published or announced.
+Done so far: v0.1.0 merged and tagged; v0.2 merged, never tagged. Nothing has
+been published to PyPI or announced.
 
 ## 0. Decisions to approve before anything is pushed
 
@@ -69,45 +74,56 @@ as a tool, venue_choice, and smoke-tested GRPO wiring", with the body in
    gate applies to the head commit at merge time. Do not merge, tag or publish
    on a red or partial run.
 5. Read `docs/review-v0.2.md` and `docs/review-v0.2-response.md` before merging.
+6. ~~Merge~~ — merged 2026-11-18 with Samarth's approval, as merge commit
+   `6cba4e5` on `main` (parents `681d6dc`, `5fbf3d6`). **CI on `6cba4e5`:
+   green**, all five jobs (run 44271617545):
+   https://github.com/Samarth-Hiremath1/Grapevine/actions/runs/44271617545
+   The merge started only `CI`; `release.yml` runs on `v*` tags alone.
 
-## 3. Before the first PyPI upload
+## 3. v0.3.0: push the branch and open the PR
 
-Depends on 2 merged with CI green.
+Steps 1 and 2 are done: the branch was pushed and opened as
+https://github.com/Samarth-Hiremath1/Grapevine/pull/3. Nothing after that.
 
-6. **README links.** Already absolute (`blob/main/...`, `raw.githubusercontent.com`
-   for the figure), and tested to point at real files. After the merge, open
-   two or three on GitHub to confirm they resolve.
-7. **Trusted publishing.** On PyPI, add a pending trusted publisher for
+1. Review `release-prep/v0.3` locally (cut from `origin/main` at `6cba4e5`; it
+   carries the unpushed v0.2 merge record and the Apache-2.0 relicensing).
+2. Push it and open a PR to `main`. **CI gate:** all seven CI jobs (core, docs,
+   package, rl-smoke, tests on 3.11, 3.12 and 3.13) green on the PR's head
+   commit. Do not merge red, pending or partial.
+3. Merge only with CI green on the head commit, then confirm CI is green on the
+   merge commit.
+
+## 4. Before the first PyPI upload
+
+4. **Trusted publishing.** On PyPI, add a pending trusted publisher for
    `grapevine-mas`: this repository, workflow `release.yml`, environment `pypi`.
    On GitHub, create the environment `pypi` with yourself as a required
-   reviewer, so a tag alone cannot publish.
-8. **Private vulnerability reporting.** Enable it in the repository's Security
+   reviewer, so a tag alone cannot publish. Without both, the publish job fails
+   without uploading.
+5. **Private vulnerability reporting.** Enable it in the repository's Security
    settings (`SECURITY.md` points to it).
-9. **Docs hosting.** Nothing deploys the site. Choose GitHub Pages or Read the
+6. **Docs hosting.** Nothing deploys the site. Choose GitHub Pages or Read the
    Docs, and update the `Documentation` URL in `pyproject.toml`.
-10. **Changelog date.** Change `CHANGELOG.md`'s "0.2.0 — unreleased" to the
-    release date, through a PR with green CI.
+7. **Changelog date.** Change `CHANGELOG.md`'s "0.3.0 — unreleased" to the
+   release date, through a PR with green CI.
 
-## 4. Tag v0.2.0 and publish
+## 5. Tag v0.3.0 and publish
 
-Depends on 3, with CI green on the commit to be tagged.
+**Pushing any `v*` tag starts `release.yml`.** It checks that the tag equals
+`v` + the version in `pyproject.toml` (now `0.3.0`), re-runs the tests and
+build checks, and then waits for approval in the `pypi` environment.
 
 ```bash
 git checkout main && git pull
-git tag -a v0.2.0 -m "v0.2.0"
-git push origin v0.2.0
+git tag -a v0.3.0 -m "v0.3.0"
+git push origin v0.3.0
 ```
 
-11. **CI gate, again.** `release.yml` re-runs the full test suite and the build
-    checks on the tag before publishing, and waits for your approval in the
-    `pypi` environment. Approve only after its `build` job is green.
-12. Create the GitHub release from `CHANGELOG.md`'s 0.2.0 section.
+8. Approve the `pypi` environment only after the `build` job is green.
+9. Create the GitHub release from `CHANGELOG.md`'s 0.3.0 section.
+10. `announcement.md` is a draft. Nothing is posted until you post it.
 
-## 5. Announce
-
-13. `announcement.md` is a draft. Nothing is posted until you post it.
-
-## Known limitations shipping with 0.2.0
+## Known limitations shipping with 0.3.0
 
 Stated in the docs; none blocks the release, but each should be known:
 
@@ -121,4 +137,6 @@ Stated in the docs; none blocks the release, but each should be known:
 - Every fixture was written by the author of the checks.
 - `hidden_profile_v2` and v0 `hidden_profile` fail their audits and are shipped
   as documented case studies; the GRPO configs use `venue_choice`, which passes.
-  There are no training results.
+  GRPO integration, smoke-tested. No training results in this release.
+- Matched variants bound one role on a constructed distribution only; see
+  `docs/notes/can-one-agent-solve-it.md`.

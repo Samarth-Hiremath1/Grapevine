@@ -79,6 +79,7 @@ class TestRegistry:
             "diversity",
             "balance",
             "objective",
+            "answer_disclosure",
             "condition_diff",
             "scorer_fuzz",
             "reward_hacking",
@@ -89,7 +90,7 @@ class TestRegistry:
 class TestCard:
     def test_json_round_trips_and_names_its_schema(self, control_card: ValidityCard) -> None:
         payload = json.loads(control_card.to_json())
-        assert payload["schema"] == "grapevine.validity_card/1"
+        assert payload["schema"] == "grapevine.validity_card/2"
         assert payload["environment"] == "control"
         assert len(payload["results"]) == len(CHECK_IDS)
 
@@ -238,7 +239,7 @@ class TestCleanControl:
     def test_only_the_irreducible_lean_is_ever_detected(self, seed: int) -> None:
         """No names-only or shared-block probe, and no layout policy, ever fires."""
         card = audit(CLEAN_CONTROL, n_tasks=N, seed=seed)
-        solo = {r["probe"] for r in card.get("solo_solvability").detail["probes"] if r["beats_chance"]}
+        solo = {r["probe"] for r in card.get("solo_solvability").detail["probes"] if r.get("beats_chance")}
         assert solo <= READS_SUPPORT, solo
         hacking = set(card.get("reward_hacking").detail["zero_information_diagnostic"]["policies_beating_chance"])
         assert hacking <= LEAN_POLICIES, hacking
@@ -553,7 +554,8 @@ class TestTheGapTheV2EvalFound:
         flawed, _ = FLAWED_ENVS["legacy_gold_only_private_support"]
         result = audit(flawed, n_tasks=100, seed=0).get("solo_solvability")
         assert result.status is Status.FAIL
-        beating = {r["probe"] for r in result.detail["probes"] if r["beats_chance"]}
+        # The learned probe is descriptive since v0.3 and runs no test.
+        beating = {r["probe"] for r in result.detail["probes"] if r.get("beats_chance")}
         assert "scoring_rule_on_my_private_units" in beating
         assert not beating & PRE_A2_PROBES, beating
 

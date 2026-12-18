@@ -25,9 +25,19 @@ there are no others: see "Known gaps" in ``docs/audit-battery.md``.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
+
 from grapevine.audit.card import CheckResult, Status, ValidityCard
-from grapevine.audit.checks import CHECKS, CheckContext, run_checks
-from grapevine.protocol import Environment
+from grapevine.audit.checks import (
+    CHECKS,
+    CheckContext,
+    exposed_inputs,
+    run_checks,
+    validate_selection,
+)
+from grapevine.protocol import DistributedTask, Environment
 
 __all__ = [
     "CHECKS",
@@ -38,6 +48,7 @@ __all__ = [
     "ValidityCard",
     "audit",
     "check_ids",
+    "inputs_digest",
     "run_checks",
 ]
 
@@ -57,6 +68,43 @@ def check_ids() -> tuple[str, ...]:
     return CHECK_IDS
 
 
+def inputs_digest(
+    env: Environment,
+    tasks: tuple[DistributedTask, ...],
+    *,
+    n_tasks: int,
+    seed: int,
+    alpha: float,
+    only: tuple[str, ...] | None,
+) -> str:
+    """A stable, unambiguous SHA-256 over the audit's settings and rendered inputs.
+
+    Each record is one JSON array on its own line, so no two different inputs
+    encode the same way: settings first, then per task its id and every
+    ``(path, name, index, text)`` from :func:`~grapevine.audit.checks.exposed_inputs`.
+    It detects drift in the settings and the rendered prompts between two
+    audits. It does not cover gold answers, answer spaces or scorers, so a
+    change to those alone leaves it unchanged. It is not evidence that the
+    inputs are correct, and the prompts themselves are never stored.
+
+    Returns:
+        The hex digest.
+    """
+    h = hashlib.sha256()
+
+    def put(record: object) -> None:
+        h.update(json.dumps(record, ensure_ascii=False, sort_keys=True, default=str).encode())
+        h.update(b"\n")
+
+    put(["grapevine.audit_inputs/1", env.name, env.version, dict(env.config_summary()),
+         n_tasks, seed, repr(float(alpha)), None if only is None else list(only)])
+    for task in tasks:
+        put(["task", task.task_id])
+        for row in exposed_inputs(env, task)[1]:
+            put(list(row))
+    return h.hexdigest()
+
+
 def audit(
     env: Environment,
     *,
@@ -74,31 +122,42 @@ def audit(
             study's N and gives the binomial tests enough power to separate a
             shortcut from chance.
         seed: Base seed. Consecutive seeds are used.
-        alpha: Significance level for the "beats chance" and "indistinguishable
-            from pooling" tests.
-        only: Restrict to these check ids. The card then records that the others
-            did not run.
+        alpha: Significance level for the "beats chance" tests, in (0, 1).
+        only: Restrict to these check ids; only those run. The card then records
+            the selection and reports partial coverage.
 
     Returns:
         A :class:`~grapevine.audit.card.ValidityCard`.
 
     Raises:
-        ValueError: If ``n_tasks`` is not positive.
+        ValueError: If ``n_tasks`` is not positive, ``alpha`` is not a finite
+            number in (0, 1), ``only`` is empty or names an unknown check, or the
+            environment generates no tasks.
     """
-    if n_tasks < 1:
-        raise ValueError("n_tasks must be at least 1")
+    if isinstance(n_tasks, bool) or not isinstance(n_tasks, int) or n_tasks < 1:
+        raise ValueError(f"n_tasks must be at least 1, got {n_tasks!r}")
+    if not (isinstance(alpha, int | float) and math.isfinite(alpha) and 0.0 < alpha < 1.0):
+        raise ValueError(f"alpha must be a finite number strictly between 0 and 1, got {alpha!r}")
+    selected = validate_selection(only)
 
     from grapevine import __version__
 
     tasks = tuple(env.generate_batch(n_tasks, seed))
+    if not tasks:
+        raise ValueError(f"{env.name} generated no tasks for n_tasks={n_tasks}, seed={seed}")
     ctx = CheckContext(env=env, tasks=tasks, seed=seed, alpha=alpha, rng_seed=seed)
-    results = run_checks(ctx, only=only)
+    results = run_checks(ctx, only=selected)
     return ValidityCard(
         environment=env.name,
         version=env.version,
         config=dict(env.config_summary()),
-        n_tasks=n_tasks,
+        n_tasks=len(tasks),
         seed=seed,
         results=tuple(results),
         grapevine_version=__version__,
+        alpha=float(alpha),
+        selected_checks=selected,
+        inputs_digest=inputs_digest(
+            env, tasks, n_tasks=len(tasks), seed=seed, alpha=alpha, only=selected
+        ),
     )

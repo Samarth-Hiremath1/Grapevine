@@ -1,18 +1,25 @@
 # Grapevine
 
-Grapevine checks whether a multi-agent LLM eval or RL environment measures
-coordination, before you trust a result from it.
+**Could one agent get the answer without the information we meant it to need?**
 
-A distributed-information task is one where no single agent holds enough to
-answer, so the answer only becomes derivable once agents pool what they know.
-That premise is what makes a coordination claim mean anything, and it is also
-what quietly breaks. `grapevine audit` checks for the ways it breaks and writes
-a Validity Card: thirteen checks, offline, no API key, about a second on 200
-tasks.
+A multi-agent benchmark splits facts across agents so that they have to share
+them. If one agent can answer alone, a high team score by itself
+cannot establish that the agents pooled their information. Grapevine checks for this offline, with no API key, in two
+ways:
+
+- `check_matched_inputs` checks variants of your own saved prompts: one
+  agent's input byte-identical, the correct answer different
+  ([API](api.md#matched-variants)).
+- `grapevine audit <env>` runs fourteen checks over a task generator and writes
+  a Validity Card ([the battery](audit-battery.md)).
 
 ```bash
 grapevine audit venue_choice
 ```
+
+The technical note, [Can one agent solve my multi-agent
+benchmark?](notes/can-one-agent-solve-it.md), works through a failing example
+and a matched control.
 
 ## Why it exists
 

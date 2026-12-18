@@ -1,0 +1,67 @@
+{
+  "label": "illustration of Boolean OR on SILO-BENCH I-04; not a score, not a flaw claim",
+  "upstream": "https://github.com/jwyjohn/acl26-silo-bench",
+  "commit": "e74127782ed1c42fff474249961f022c063d76f2",
+  "sha256": {
+    "benchmarks/I-04_n2.json": "d0dbefeb0df4d0f8616ca63b2b7bf5a700ea860098d2aadf702cbd1a31a2e10c",
+    "benchmarks/I-04_n5.json": "ee08c63230932b0c5ae7bc027ae60dafff72514027a543ea01f46b3353bb87ad",
+    "benchmarks/I-04_n10.json": "ee0533e8fa45668c52187bef7b306f4f00850a59dce13efb373143a7540b538a",
+    "benchmarks/I-04_n20.json": "5b3e5b504a2f48ed7221018a6e8b198a0ce6a516774c0bc927aa95abee1c3472",
+    "benchmarks/I-04_n50.json": "f077bdff75cc92b38f05cab7a31318987394b34995dda46869a687cdb11b1b4b",
+    "benchmarks/I-04_n100.json": "7774f0dc460beeef9dd1b389c6f5889567cf254c25adf8921a841fbe8449e4fc"
+  },
+  "cases": {
+    "2": {
+      "n_agents": 2,
+      "answer": true,
+      "pairs": 1,
+      "locally_decisive": 1,
+      "prompt_bytes_verified": 2,
+      "not_constructible": []
+    },
+    "5": {
+      "n_agents": 5,
+      "answer": false,
+      "pairs": 5,
+      "locally_decisive": 0,
+      "prompt_bytes_verified": 5,
+      "not_constructible": []
+    },
+    "10": {
+      "n_agents": 10,
+      "answer": true,
+      "pairs": 9,
+      "locally_decisive": 1,
+      "prompt_bytes_verified": 10,
+      "not_constructible": []
+    },
+    "20": {
+      "n_agents": 20,
+      "answer": true,
+      "pairs": 19,
+      "locally_decisive": 1,
+      "prompt_bytes_verified": 20,
+      "not_constructible": []
+    },
+    "50": {
+      "n_agents": 50,
+      "answer": true,
+      "pairs": 49,
+      "locally_decisive": 1,
+      "prompt_bytes_verified": 50,
+      "not_constructible": []
+    },
+    "100": {
+      "n_agents": 100,
+      "answer": false,
+      "pairs": 100,
+      "locally_decisive": 0,
+      "prompt_bytes_verified": 100,
+      "not_constructible": []
+    }
+  },
+  "roles": 187,
+  "pairs": 183,
+  "locally_decisive": 4,
+  "prompt_scope": "user prompt re-rendered and byte-compared; system prompt inputs (protocol, agent id, team size) held fixed, not rendered"
+}

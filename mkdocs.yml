@@ -65,8 +65,9 @@ nav:
   - The Validity Card: validity-card.md
   - RL and GRPO: rl.md
   - API reference: api.md
+  - "Note: can one agent solve my benchmark?": notes/can-one-agent-solve-it.md
   - Related work: related-work.md
-  - Case studies:
+  - Research record:
       - "v0: the audit that started it": audit.md
       - "v0: assumption ledger": assumptions.md
       - "v0: methodology": methodology.md
@@ -74,9 +75,6 @@ nav:
       - "v0.2: pre-registered eval": prereg/hidden_profile_v2_eval.md
       - "v0.2: external review": review-v0.2.md
       - "v0.2: response to the review": review-v0.2-response.md
-  - Project:
-      - Changelog: changelog.md
+      - "v0.3: review before release": review-v0.3.md
       - Decisions: decisions.md
-      - Progress log: PROGRESS.md
-      - v0.2 plan: v0.2-plan.md
-      - "Notes: NeMo-RL": notes/nemo_rl.md
+      - Changelog: changelog.md

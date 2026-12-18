@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Hiremath
     given-names: Samarth
-version: 0.2.0
-license: MIT
+version: 0.3.0
+license: Apache-2.0
 repository-code: "https://github.com/Samarth-Hiremath1/Grapevine"
 keywords:
   - multi-agent systems
