@@ -2,14 +2,11 @@
   "clean": {
     "control": {
       "audits": 40,
-      "failed": 1,
-      "failed_outside_power_limited": 1,
-      "by_check": {
-        "shortcuts": 1
-      },
+      "failed": 0,
+      "failed_outside_power_limited": 0,
+      "by_check": {},
       "verdicts": {
-        "fail": 1,
-        "measured": 38,
+        "measured": 39,
         "warn": 1
       },
       "power_limited_statuses": {
@@ -22,19 +19,16 @@
       },
       "zero_information_rejected": {
         "reward_hacking": 17,
-        "solo_solvability": 14
+        "solo_solvability": 11
       }
     },
     "venue_choice": {
       "audits": 40,
-      "failed": 1,
-      "failed_outside_power_limited": 1,
-      "by_check": {
-        "shortcuts": 1
-      },
+      "failed": 0,
+      "failed_outside_power_limited": 0,
+      "by_check": {},
       "verdicts": {
-        "fail": 1,
-        "measured": 38,
+        "measured": 39,
         "warn": 1
       },
       "power_limited_statuses": {
@@ -47,7 +41,7 @@
       },
       "zero_information_rejected": {
         "reward_hacking": 18,
-        "solo_solvability": 14
+        "solo_solvability": 11
       }
     }
   },
@@ -65,6 +59,24 @@
       "runs": 10
     },
     "gold_least_shared": {
+      "check": "solo_solvability",
+      "status": "fail",
+      "detected": 10,
+      "runs": 10
+    },
+    "gold_notes_first": {
+      "check": "solo_solvability",
+      "status": "fail",
+      "detected": 10,
+      "runs": 10
+    },
+    "gold_notes_first_half": {
+      "check": "shortcuts",
+      "status": "fail",
+      "detected": 10,
+      "runs": 10
+    },
+    "gold_notes_last": {
       "check": "solo_solvability",
       "status": "fail",
       "detected": 10,
@@ -173,5 +185,5 @@
       "runs": 10
     }
   },
-  "minimum_detectable_accuracy": 0.372
+  "minimum_detectable_accuracy": 0.377
 }

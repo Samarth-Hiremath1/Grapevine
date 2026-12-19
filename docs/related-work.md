@@ -99,7 +99,7 @@ Distributed Coordination in Multi-Agent LLM Systems.* arXiv:2603.01045 (1 March
 `e74127782ed1c42fff474249961f022c063d76f2`, is the external example in
 [the technical note](notes/can-one-agent-solve-it.md); nothing from it is
 copied here, and its input files are pinned by SHA-256 in
-`studies/matched_inputs/silo.py`.
+`studies/matched_inputs/silo.py` (I-04) and `silo_vote.py` (I-03).
 
 **Partial-input baselines.** Gururangan, S., Swayamdipta, S., Levy, O.,
 Schwartz, R., Bowman, S. R., & Smith, N. A. *Annotation Artifacts in Natural

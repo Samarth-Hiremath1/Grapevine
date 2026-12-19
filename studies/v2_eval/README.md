@@ -15,7 +15,8 @@ and v2 fails it. Written up as A2 in [`docs/audit.md`](../../docs/audit.md); the
 investigation is [`h1_investigation.md`](h1_investigation.md). Every number
 below was produced on v2 as it is, and is read with that in mind.
 
-**And read this second.** An external review (`docs/review-v0.2.md`) found
+**And read this second.** An external review (`docs/review-v0.2.md`, by an AI
+model instance with fresh context, not a person) found
 more. In the communication arm, agent 0 gives the team's answer and can reach
 gold from its own private facts; the eval never measured whether facts were
 actually pooled; and further single-view cues exist, including one in the

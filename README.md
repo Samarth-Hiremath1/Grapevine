@@ -83,7 +83,7 @@ result carries excerpts of both sides.
 
 ```bash
 uv run grapevine audit venue_choice --n 500          # exit 0: no confirmed failure
-uv run grapevine audit hidden_profile_v2 --n 200     # exit 2: audit FAILED: solo_solvability
+uv run grapevine audit hidden_profile_v2 --n 200     # exit 2: FAILED: solo_solvability, shortcuts
 uv run grapevine audit venue_choice --n 10           # exit 3: too few tasks; authorises nothing
 ```
 
@@ -111,8 +111,10 @@ shortcuts.
 ## Read more
 
 - [Can one agent solve my multi-agent benchmark?](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/docs/notes/can-one-agent-solve-it.md)
-  — a short technical note on the two examples above and an external one,
-  SILO-BENCH I-04.
+  — a short technical note on the two examples above and two tasks from an
+  external benchmark, SILO-BENCH. In its shipped Distributed Vote files, an
+  agent's own votes already name the overall winner for 187 of 187 agents; that
+  describes the input files, not any model.
 - [`studies/underspecification/`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/studies/underspecification/README.md)
   — the v0 study, its headline result, and how an audit showed that result was
   wrong.
@@ -141,6 +143,13 @@ None of this needs an API key. The package is prepared for PyPI as
 `grapevine-mas` (import name `grapevine`) and is not published. Contributing
 and release steps are in
 [`CONTRIBUTING.md`](https://github.com/Samarth-Hiremath1/Grapevine/blob/main/CONTRIBUTING.md).
+
+## How this was made
+
+The code, the audits and the write-ups were produced largely with an AI coding
+assistant (Claude, in Claude Code) at the author's direction. The reviews under
+`docs/` were run by AI model instances, or do not record who wrote them; none
+is independent human validation.
 
 ## Citation
 

@@ -31,6 +31,7 @@ from grapevine.protocol import AgentView, DistributedTask, InfoUnit, support_tot
 
 __all__ = [
     "DEGENERATE_POLICIES",
+    "ORDER_SOLVERS",
     "SHORTCUT_SOLVERS",
     "Policy",
     "Solver",
@@ -41,6 +42,7 @@ __all__ = [
     "least_shared_support",
     "leaders_of",
     "longest_option",
+    "mention_order",
     "mention_count",
     "named_not_most_named_privately",
     "private_scoring_rule",
@@ -304,6 +306,59 @@ def shared_only(view: AgentView, answer_space: Sequence[str], rng: random.Random
     return _argmax(support_total(view.shared, answer_space), answer_space, rng)
 
 
+def mention_order(text: str, answer_space: Sequence[str]) -> list[list[str]]:
+    """The options ``text`` names, one entry per mention, in reading order.
+
+    Whole words, case-insensitive, as :func:`count_mentions` reads them, with one
+    difference: where option names overlap, the longest one at that point is the
+    mention, so "Rose Hill" is not also a mention of "Hill". Options that differ
+    only in case cannot be told apart, so each mention lists all of them.
+
+    Args:
+        text (str): The text to read.
+        answer_space (Sequence[str]): The options.
+
+    Returns:
+        list[list[str]]: Per mention, the option or indistinguishable options named.
+    """
+    by_key: dict[str, list[str]] = {}
+    for option in answer_space:
+        if option:
+            by_key.setdefault(option.lower(), []).append(option)
+    if not by_key:
+        return []
+    names = "|".join(re.escape(k) for k in sorted(by_key, key=len, reverse=True))
+    pattern = re.compile(rf"(?<![A-Za-z])(?:{names})(?![A-Za-z])", re.IGNORECASE)
+    return [by_key[m.group().lower()] for m in pattern.finditer(text) if m.group().lower() in by_key]
+
+
+def _order_solver(block: str, index: int) -> Solver:
+    """A solver that answers with the first or last option a block names."""
+
+    def solve(view: AgentView, answer_space: Sequence[str], rng: random.Random) -> str:
+        units = view.private if block == "private" else view.shared
+        mentions = mention_order("\n".join(u.text for u in units), answer_space)
+        # A block that names nobody says nothing: every option stays tied.
+        pool = mentions[index] if mentions else list(answer_space)
+        return rng.choice(pool) if len(pool) > 1 else pool[0]
+
+    return solve
+
+
+#: Order probes: the option named first, or last, in a block as the view renders
+#: it. Names and order only. The order facts are listed in is not evidence under
+#: any scoring rule here, so an advantage comes from how the notes were built:
+#: sorting each agent's notes gold-first left every other probe unchanged, and
+#: notes that name only a few options favour whichever is named. They read the two
+#: ends only, so a layout that always names gold second is not caught.
+ORDER_SOLVERS: dict[str, Solver] = {
+    "first_named_private": _order_solver("private", 0),
+    "last_named_private": _order_solver("private", -1),
+    "first_named_shared": _order_solver("shared", 0),
+    "last_named_shared": _order_solver("shared", -1),
+}
+
+
 #: Shortcut solvers evaluated on the full-information view. :func:`reference`
 #: is excluded: it is the intended solution, not a shortcut.
 SHORTCUT_SOLVERS: dict[str, Solver] = {
@@ -312,6 +367,7 @@ SHORTCUT_SOLVERS: dict[str, Solver] = {
     "first_option": first_option,
     "longest_option": longest_option,
     "shared_only": shared_only,
+    **ORDER_SOLVERS,
 }
 
 

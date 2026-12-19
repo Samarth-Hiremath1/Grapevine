@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from grapevine.envs.venue_choice import VenueChoice
-from studies.matched_inputs import silo, venue
+from studies.matched_inputs import silo, silo_vote, venue
 from studies.matched_inputs.__main__ import main as demo_main
 
 FIXTURE = Path(__file__).parent / "fixtures/silo_like/I-04_tiny.json"
@@ -100,6 +100,58 @@ class TestSiloStyleCheck:
     def test_an_unpinned_checkout_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="missing"):
             silo.verify_pins(tmp_path)
+
+
+def _vote_case(shards: list[list[str]], answer: str) -> dict[str, object]:
+    """An original case in the upstream schema; no upstream text."""
+    template = "Agent {agent_id} holds {input_shard}. Who has most votes?"
+    case: dict[str, object] = {
+        "case_id": "vote", "task_description": template,
+        "agent_configs": [{"agent_id": i, "input_shard": repr(s)} for i, s in enumerate(shards)],
+        "expected_output": {"per_agent_values": [answer] * len(shards)},
+    }
+    for i, conf in enumerate(case["agent_configs"]):  # type: ignore[arg-type,var-annotated]
+        conf["user_prompt"] = silo.render(case, i, conf["input_shard"])
+    return case
+
+
+def _score(submissions: list[dict[str, object]], expected: dict[str, list[str]]) -> float:
+    gold = expected["per_agent_values"]
+    return sum(s["answer"] == gold[s["agent_id"]] for s in submissions) / len(gold)  # type: ignore[index]
+
+
+def _system(protocol: str, agent: int, n: int) -> str:
+    return f"{protocol}: you are {agent} of {n}"
+
+
+class TestSiloStyleVote:
+    def test_a_majority_in_every_shard_needs_no_messages_but_can_be_matched(self) -> None:
+        result = silo_vote.check_case(_vote_case([["x", "x", "y"]] * 4, "x"), _score, _system)
+        assert (result["local_rule_right"], result["local_rule_success_rate"]) == (4, 1.0)
+        assert (result["matched_roles"], result["accuracy_bounds"]) == (4, [0.5])
+
+    def test_a_spread_vote_defeats_the_local_rule(self) -> None:
+        # x wins 5-4 although two shards lean y; one shard ties and submits nothing.
+        case = _vote_case([["x", "x", "x", "x"], ["y", "y"], ["y", "y"], ["x", "z"]], "x")
+        result = silo_vote.check_case(case, _score, _system)
+        assert (result["local_rule_right"], result["local_rule_tied"]) == (1, 1)
+        assert result["local_rule_success_rate"] == 0.25
+
+    def test_a_role_the_others_cannot_outvote_is_reported(self) -> None:
+        case = _vote_case([["x", "x", "x"], ["x", "y"], ["y"]], "x")
+        result = silo_vote.check_case(case, _score, _system)
+        assert {f["agent"] for f in result["not_constructible"]} >= {0}
+        assert result["matched_roles"] + len(result["not_constructible"]) == 3
+
+    def test_a_wrong_stored_answer_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="disagree"):
+            silo_vote.check_case(_vote_case([["x", "x"], ["y"]], "y"), _score, _system)
+
+    def test_no_upstream_code_runs_from_an_unpinned_checkout(self, tmp_path: Path) -> None:
+        (tmp_path / "src/utils").mkdir(parents=True)
+        (tmp_path / "src/utils/metrics.py").write_text("raise SystemExit('ran')")
+        with pytest.raises(ValueError, match="missing"):
+            silo_vote.measure(tmp_path)
 
 
 def test_the_committed_results_match_a_fresh_run() -> None:

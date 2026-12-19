@@ -63,9 +63,9 @@ holds is the answer "almost never":
   near-duplicates.
 
 Then 20 right commitments has probability `(1/m)²⁰`, about 9×10⁻¹³ for four
-options. `solo_solvability` runs 19 probes, three of which see the same tasks
-through different agents; a union bound, which needs no independence between
-probes, gives at most 19 × 0.25²⁰ ≈ 1.7×10⁻¹¹ per audit. Repeated audits add
+options. `solo_solvability` applies the rule to 30 probes (ten for
+each of three agents, who see the same tasks); a union bound, which needs no
+independence between probes, gives at most 30 × 0.25²⁰ ≈ 2.7×10⁻¹¹ per audit. Repeated audits add
 their own terms.
 
 **Does it mean the shortcut is perfect?** No. Environments of the kind in
@@ -84,14 +84,14 @@ necessarily on every task, since a probe may decline to commit.
 | Field | What it is |
 |---|---|
 | `primary_estimate` | The learned probe, fitted on half the batch and scored on the other half, pooled over agents: accuracy, 95% Wilson interval, advantage over chance, share of the pooling gain, n. The least optimistic estimate here. |
-| `probes` | Each of six explicit probes per agent, and the learned probe: accuracy, interval, advantage, share of pooling gain, commitments and how many were right, and its p-value against chance. A k-way tie containing the gold option scores 1/k. |
+| `probes` | Each of ten explicit probes per agent, and the learned probe: accuracy, interval, advantage, share of pooling gain, commitments and how many were right, and its p-value against chance. A k-way tie containing the gold option scores 1/k. |
 | `full_information_accuracy` | How often the stated rule reaches the answer with everything pooled. |
 | `feature_twin_test` | Per agent: views with a feature twin that has a different answer, views whose feature twins all agree, views with no feature twin (below). Feature-level only. |
 | `zero_information_diagnostic` | Whether any probe beats chance at the Bonferroni-corrected alpha. **Diagnostic only.** |
 | `minimum_detectable_accuracy` | The lowest true single-view accuracy a per-agent probe that commits to one option detects with 80% power at this n. The diagnostic's power. |
 | `rule` | The classification rule above, in words. |
 
-The best explicit probe is the best of nineteen and is biased upwards. Report
+The best explicit probe is the best of thirty (for three agents) and is biased upwards. Report
 `primary_estimate` when quoting one number.
 
 ### The feature-level twin test
@@ -183,9 +183,10 @@ power, and the status is decided by whether a shortcut is confirmed.
 
 - **That an environment measures coordination.** A pass means the checks found
   nothing at this sample size.
-- **That no shortcut exists.** The probes and the twin test see support and
-  name counts per block; a shortcut through wording, order or length is not
-  looked for, and the learned probe only learns over the channels it is given.
+- **That no shortcut exists.** The probes see support, name counts and
+  the first- and last-named option per block; the twin test and the learned
+  probe see only support and name counts. A shortcut through wording, length or
+  any other position is not looked for.
 - **That a measured advantage is acceptable.** That is a judgement about the
   study, compared with what pooling adds.
 - **Anything about model behaviour.** The audit runs no model.

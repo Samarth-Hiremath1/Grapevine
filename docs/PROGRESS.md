@@ -792,3 +792,15 @@ Worktree `../grapevine-release-prep`, branch `release-prep/v0.3` off `main`
   approval.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-18 — order probes and a second external example
+
+- Done: PR #3 merged to `main` as `4ecfdd6`, CI green on the merge commit. Then,
+  on `sprint/order-shortcut`: reproduced a reported false negative (notes sorted
+  gold-first, 147/600 to 600/600 with no status changed), added four order
+  probes with planted controls, re-ran the calibration study once and kept the
+  earlier file; added SILO-BENCH I-03 from a pinned local checkout; disclosed
+  that the v0.2 review and the v0 audit were written by an AI model.
+- Next, Samarth's: review the PR; merge, tag and publish only with approval.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.

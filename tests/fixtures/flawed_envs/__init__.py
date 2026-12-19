@@ -213,6 +213,11 @@ class ControlEnv(Environment):
             "whatever common ground ignores" answers from one view.
         gold_share_bias: With this probability, give agent 0 the largest
             share of the gold option's support, a graded single-view leak.
+        gold_notes_position: ``"first"`` or ``"last"`` moves the private notes
+            that name gold to that end of each agent's block; ``"second"`` puts
+            one note about another option before them; ``"first_half"`` is
+            ``"first"`` in about half the tasks, chosen by seed. Order only: the
+            notes are the control's own.
     """
 
     leak_decisive_unit: bool = False
@@ -230,6 +235,7 @@ class ControlEnv(Environment):
     leak_fraction: float = 0.0
     gold_least_shared: bool = False
     gold_share_bias: float = 0.0
+    gold_notes_position: str = ""
 
     name: str = "control"
     version: str = "1"
@@ -256,6 +262,13 @@ class ControlEnv(Environment):
         if self.leak_decisive_unit:
             return True
         return random.Random(seed * 31 + 7).random() < self.leak_fraction
+
+    def _reorders(self, seed: int) -> bool:
+        """Whether this seed's private notes are reordered around gold."""
+        if not self.gold_notes_position:
+            return False
+        return (self.gold_notes_position != "first_half"
+                or random.Random(seed * 37 + 11).random() < 0.5)
 
     def _generate_flat(self, seed: int) -> DistributedTask:
         """The clean layout: flat names, a fixed winning margin, random splits.
@@ -343,6 +356,8 @@ class ControlEnv(Environment):
                     weight=float(sum(totals.values()) + 4),
                 ))
             rng.shuffle(private)
+            if self._reorders(seed):
+                private = _reorder(private, gold, self.gold_notes_position)
             views.append(AgentView(agent_id=agent_id, shared=tuple(shared_units),
                                    private=tuple(private)))
 
@@ -555,6 +570,19 @@ class ControlEnv(Environment):
         }
 
 
+def _reorder(private: list[InfoUnit], gold: str, position: str) -> list[InfoUnit]:
+    """The same notes, with those naming ``gold`` moved to ``position``."""
+    about = [u for u in private if gold in u.text]
+    rest = [u for u in private if gold not in u.text]
+    if position in ("first", "first_half"):
+        return about + rest
+    if position == "last":
+        return rest + about
+    if position == "second":
+        return rest[:1] + about + rest[1:]
+    raise ValueError(f"unknown gold_notes_position {position!r}")
+
+
 def _control_scorer(env: ControlEnv) -> object:
     """The control's scorer: strict, optionally with a verbosity bonus planted."""
     if not env.verbosity_bonus:
@@ -613,6 +641,33 @@ CLEAN_CONTROL = ControlEnv()
 
 #: One fixture per planted defect, with the check that must catch it.
 FLAWED_ENVS: dict[str, tuple[ControlEnv, Defect]] = {
+    "gold_notes_first": (
+        ControlEnv(name="flawed_gold_notes_first", gold_notes_position="first"),
+        Defect(
+            "gold_notes_first",
+            "the private notes naming the gold option come first, so order alone gives the answer",
+            "solo_solvability",
+            "fail",
+        ),
+    ),
+    "gold_notes_last": (
+        ControlEnv(name="flawed_gold_notes_last", gold_notes_position="last"),
+        Defect(
+            "gold_notes_last",
+            "the private notes naming the gold option come last, so order alone gives the answer",
+            "solo_solvability",
+            "fail",
+        ),
+    ),
+    "gold_notes_first_half": (
+        ControlEnv(name="flawed_gold_notes_first_half", gold_notes_position="first_half"),
+        Defect(
+            "gold_notes_first_half",
+            "gold's notes come first in about half the tasks: a statistical advantage, not a reliable rule",
+            "shortcuts",
+            "fail",
+        ),
+    ),
     "answer_leak": (
         ControlEnv(name="flawed_answer_leak", leak_decisive_unit=True),
         Defect(

@@ -5,6 +5,11 @@ Branch `audit/pre-publication`, 2026-09-18. Assumptions under test are listed in
 these checks ran. Every finding below comes from an executed check. Nothing has
 been fixed yet; fixes follow review.
 
+*Note, 2026-12-18:* this audit was carried out and written up by an AI coding
+assistant (Claude, in Claude Code) at the author's direction. "Hand audit", here
+and elsewhere in the repository, means done check by check, not by
+`grapevine audit`; it does not mean an independent human audit.
+
 All checks were offline, against committed code and committed run data. **API
 spend for this audit: $0.**
 
@@ -391,7 +396,8 @@ gap would be new work under a new family name, with its own pre-registration.
 
 ### A3. Two checks read one task, and nothing read the prompts for an answer key
 
-*2026-12-17, found by an external review with planted mutants; reproduced on
+*2026-12-17, found by an external review with planted mutants (supplied by the
+author; its writer, person or model, is not recorded here); reproduced on
 `6cba4e5`. Severity: **Limiting** for every card produced before v0.3: no
 committed number changes, but the `objective` and `condition_diff` rows on those
 cards describe one task, not the batch.*
@@ -409,6 +415,39 @@ actually sends, and fails on a line that keys the gold option as the answer.
 What it detects is stated on each card; paraphrased disclosures are not. The
 card records a digest of the rendered inputs, which detects drift and is not
 evidence of correctness. `tests/test_audit_scope.py` holds the mutants.
+
+### A4. No probe read the order notes are listed in
+
+*2026-12-18, reported against `4ecfdd6` in a review the author supplied (its
+writer, person or model, is not recorded here); reproduced from the description
+with separately written code. Severity: **Limiting** for a passing card
+produced before this change: it said nothing about order. No committed run or
+eval number changes.*
+
+On `venue_choice` seeds 0–199, "answer with the venue in my first private note"
+is right on 147 of 600 role views, about the 25% chance rate. With each agent's
+notes re-ordered so that those naming the gold venue come first, and nothing
+else changed, it is right on 600 of 600, and all fourteen statuses and the
+`no_failure` outcome stayed the same: every probe read support or name counts.
+`venue_choice` itself shuffles its notes and does not have the defect.
+
+**What changed.** Four probes answer with the option named first, or last, in
+an agent's private or shared notes. They read names and order, never the gold
+label, unit ids or support annotations. `solo_solvability` applies its existing
+rule (at least 20 commitments, none wrong), and `shortcuts` its existing
+corrected test on the pooled view, one trial per task. The re-ordered
+environment now fails both. The first-note rule is three correlated views of 200
+tasks, so the 600 is a count of views, not of independent trials.
+
+**What it also found.** `hidden_profile_v2` now fails `shortcuts` on its card as
+well as `solo_solvability`: the option agent 0's notes name first is gold in 91
+of 200 tasks. That is not an ordering defect: the generator shuffles private
+notes. They name only some of the options, so a private mention taken at random
+is already gold about 37% of the time, and 91 is a high draw from that.
+
+**What it misses.** Any position but the first and last, and an order imposed
+by a prompt builder rather than by the view; see "Known gaps" in
+`docs/audit-battery.md`.
 
 ---
 
