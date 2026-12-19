@@ -138,14 +138,14 @@ def check_case(case: dict[str, Any], protocol: str = "msg") -> dict[str, Any]:
     return rows
 
 
-def verify_pins(root: Path) -> dict[str, str]:
+def verify_pins(root: Path, pinned: dict[str, str] = PINNED) -> dict[str, str]:
     """SHA-256 of each pinned file.
 
     Raises:
         ValueError: If a file is missing or its digest differs from the pin.
     """
     found = {}
-    for rel, digest in PINNED.items():
+    for rel, digest in pinned.items():
         path = root / rel
         if not path.is_file():
             raise ValueError(f"{path} is missing: check out {UPSTREAM} at {COMMIT}")

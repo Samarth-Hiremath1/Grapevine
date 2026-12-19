@@ -177,7 +177,7 @@ claims:
   - {id: battery.detection, file: docs/audit-battery.md, template: "is caught on {detected} of {runs} ranges",
      source: {call: "studies.battery_calibration.false_fail:detection_floor"}}
   - {id: readme.mda, file: docs/review-v0.2-response.md, template: "usually misses a true single-view accuracy below {value:.1%}",
-     source: {json: studies/battery_calibration/results.json, path: minimum_detectable_accuracy}}
+     source: {json: studies/battery_calibration/results_v0.2.json, path: minimum_detectable_accuracy}}
   - {id: response.bound, file: docs/review-v0.2-response.md, template: "best single-view accuracy is {bayes:.1%} against {chance:.0%} chance",
      source: {call: "studies.battery_calibration.bound:control_bound"}}
   - {id: decisions.bound, file: docs/decisions.md, template: "exact Bayes-optimal single-view accuracy of {bayes:.1%} against {chance:.0%}",
@@ -215,11 +215,11 @@ claims:
   - {id: battery.stable.control, file: docs/audit-battery.md,
      template: "the zero-information diagnostic rejects on {zero_information_rejected[solo_solvability]} for the control and `solo_solvability` reports `measured` on all {power_limited_statuses[solo_solvability][measured]}",
      source: {json: studies/battery_calibration/results.json, path: [clean, control]}}
-  - {id: battery.verdicts.control, file: docs/audit-battery.md, template: "verdict is `measured` on {verdicts[measured]} and differs on 2",
-     source: {json: studies/battery_calibration/results.json, path: [clean, control]}, expect: {verdicts: {fail: 1, measured: 38, warn: 1}}}
-  - {id: battery.verdicts.venue, file: docs/audit-battery.md, template: "verdict is `measured` on {verdicts[measured]} and differs on 2",
-     source: {json: studies/battery_calibration/results.json, path: [clean, venue_choice]}, expect: {verdicts: {fail: 1, measured: 38, warn: 1}}}
-  - {id: battery.first-option, file: docs/audit-battery.md, template: "`first_option` was right in {n_correct} of {n} tasks",
+  - {id: battery.verdicts.control, file: docs/audit-battery.md, template: "verdict is `measured` on {verdicts[measured]} and `warn` on {verdicts[warn]},",
+     source: {json: studies/battery_calibration/results.json, path: [clean, control]}, expect: {verdicts: {measured: 39, warn: 1}}}
+  - {id: battery.verdicts.venue, file: docs/audit-battery.md, template: "verdict is `measured` on {verdicts[measured]} and `warn` on {verdicts[warn]},",
+     source: {json: studies/battery_calibration/results.json, path: [clean, venue_choice]}, expect: {verdicts: {measured: 39, warn: 1}}}
+  - {id: battery.first-option, file: docs/audit-battery.md, template: "`first_option`\nwas right in {n_correct} of {n} tasks",
      source: {call: "studies.claims_sources:control_first_option_1200"}}
   # Two dated records quote what the v0.2 battery measured; they are checked
   # against results_v0.2.json, a byte-identical copy of results.json at commit
@@ -231,7 +231,20 @@ claims:
   - {id: decisions.diagnostic, file: docs/decisions.md, template: "sees that on {zero_information_rejected[solo_solvability]} of {audits} seed ranges",
      source: {json: studies/battery_calibration/results_v0.2.json, path: [clean, control]}}
   - {id: decisions.diagnostic.v0.3, file: docs/decisions.md, template: "rejects on {zero_information_rejected[solo_solvability]} rather than 17",
+     source: {json: studies/battery_calibration/results_before_order_probes.json, path: [clean, control]}}
+  # results_before_order_probes.json is a byte copy of results.json at 4ecfdd6.
+  - {id: decisions.order.before, file: docs/decisions.md, template: "from {zero_information_rejected[solo_solvability]} ranges",
+     source: {json: studies/battery_calibration/results_before_order_probes.json, path: [clean, control]}}
+  - {id: decisions.order.after, file: docs/decisions.md, template: "to {zero_information_rejected[solo_solvability]} of {audits}",
      source: {json: studies/battery_calibration/results.json, path: [clean, control]}}
+  - {id: audit.a4.v2, file: docs/audit.md, template: "is gold in {n_correct}\nof {n} tasks",
+     source: {json: *v2card, path: [results, 3, detail, shortcuts, 5]}, expect: {name: first_named_private}}
+  - {id: audit.a4.before, file: docs/audit.md, template: "is right on {shipped} of {views} role views, about",
+     source: {call: &order "studies.claims_sources:first_note_rule"}}
+  - {id: audit.a4.after, file: docs/audit.md, template: "it is right on {gold_notes_first} of {views}, and all fourteen",
+     source: {call: *order}}
+  - {id: audit.a4.random, file: docs/audit.md, template: "about {v2_random_private_mention:.0%} of the time",
+     source: {call: *order}}
   - {id: spec.bound, file: docs/validity-card.md, template: "single-view accuracy, {bayes:.1%}, is computed",
      source: {call: "studies.battery_calibration.bound:control_bound"}}
   - {id: spec.shortcut.lower20, file: docs/validity-card.md, template: "as low as {lower_20:.1%} (the two-sided 95% Clopper-Pearson bound",
@@ -298,9 +311,20 @@ claims:
   - {id: note.silo.decisive, file: docs/notes/can-one-agent-solve-it.md,
      template: "The other {locally_decisive} roles hold",
      source: {json: *silo}}
+  - {id: note.vote.local, file: docs/notes/can-one-agent-solve-it.md,
+     template: "right for\n{local_rule_right} of {roles} agents",
+     source: {json: &vote studies/matched_inputs/silo_vote_results.json}}
+  - {id: note.vote.score, file: docs/notes/can-one-agent-solve-it.md,
+     template: "success rate of 1.0 on {cases_with_full_success_rate} of {n_cases} files",
+     source: {json: *vote}}
+  - {id: note.vote.matched, file: docs/notes/can-one-agent-solve-it.md,
+     template: "works for {matched_roles} agents and fails for {not_constructible}",
+     source: {json: *vote}}
+  - {id: readme.vote, file: README.md, template: "for {local_rule_right} of {roles} agents",
+     source: {json: *vote}}
   - {id: note.venue.probe, file: docs/notes/can-one-agent-solve-it.md,
      template: "learned probe at {accuracy:.1%} [{ci95[0]:.1%}, {ci95[1]:.1%}]",
-     source: {json: environments/venue_choice/validity_card.json, path: [results, 1, detail, probes, 18]},
+     source: {json: environments/venue_choice/validity_card.json, path: [results, 1, detail, probes, -1]},
      expect: {probe: learned_from_view_ranks, n: 100}}
   - {id: note.venue.bound, file: docs/notes/can-one-agent-solve-it.md,
      template: "single-view accuracy is {bayes:.1%}",

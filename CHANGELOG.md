@@ -37,6 +37,12 @@ merged to `main` but never tagged or published.
   `venue_choice`. `studies/matched_inputs/silo.py` applies the helper to a
   local, pinned SILO-BENCH checkout.
 - `python -m studies.v2_eval.analyze --check`, run in CI.
+- Four order probes (the option named first or last, in the private or shared
+  notes) in `solo_solvability` and `shortcuts`. Sorting each agent's notes
+  gold-first used to leave every status unchanged (`docs/audit.md`, A4).
+- `studies/matched_inputs/silo_vote.py`: SILO-BENCH I-03 (Distributed Vote),
+  whose six shipped files can be answered from any one shard, and matched
+  variants of them that cannot.
 
 ### Breaking
 
@@ -70,6 +76,11 @@ merged to `main` but never tagged or published.
 - `reward_hacking` tests the reward contract directly and compares teams with
   pooling paired by task and descriptively; it no longer reads equivalence into
   a non-significant test, and a raw reward scale is not a finding.
+- More probes share each corrected threshold, so every "beats chance" test is
+  slightly less sensitive (`docs/audit-battery.md`). `hidden_profile_v2`, which
+  already failed, now also fails `shortcuts`. Cards regenerated.
+- Documents that cite the v0.2 review, and the v0 audit, say they were written by
+  an AI model.
 - The learned single-view probe scores each held-out task once and reports a
   task-bootstrap interval with no significance test.
 - `audit()` and the CLI reject an empty or unknown `only`, a non-finite or

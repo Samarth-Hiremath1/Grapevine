@@ -3,9 +3,9 @@
 ❌ **FAIL** — this environment does not measure what it claims. A coordination result from it would not mean what it says.
 
 - Tasks audited: **200**, seeds 0–199
-- Grapevine: `0.3.0` · card hash: `ffc7a1006ac12d3a`
+- Grapevine: `0.3.0` · card hash: `fad8df61b97175ee`
 - Config: `domains=['hiring', 'vendor', 'site']`, `facts_per_agent=1`, `margin=1`, `n_agents=3`, `n_options=4`, `n_rounds=2`, `pool_sha256=798d96e46481df23d857f769da6905ffa8eba9e01043dc3cc0595248dc3da4ee`, `state_objective=True`, `vary_support=True`
-- Checks: 1 fail, 1 measured, 12 pass
+- Checks: 2 fail, 1 measured, 11 pass
 - Outcome: `fail` · coverage: `full` (all checks) · alpha: 0.05
 - Inputs digest: `ef7a77f225ad2272` (detects drift only; not evidence of correctness)
 
@@ -13,11 +13,11 @@
 
 | | Check | Status | Finding |
 |---|---|---|---|
-| ❌ | `solo_solvability` | fail | Reliable solo shortcut: from a single view, `scoring_rule_on_my_private_units[agent 0]` commits to one option on 200 of 200 tasks and is right every time, so its accuracy when it commits is at least 98.2% (95% interval; with everything pooled: 100%). 9 of 19 probes do this. At the feature level, 0 of that agent's 200 views have a twin with a different answer. |
+| ❌ | `solo_solvability` | fail | Reliable solo shortcut: from a single view, `scoring_rule_on_my_private_units[agent 0]` commits to one option on 200 of 200 tasks and is right every time, so its accuracy when it commits is at least 98.2% (95% interval; with everything pooled: 100%). 9 of 31 probes do this. At the feature level, 0 of that agent's 200 views have a twin with a different answer. |
+| ❌ | `shortcuts` | fail | `first_named_private` solves 91/200 (45.5%) against 25.0% chance (p=2.6e-10) without reading what any fact says. 1 of 9 shortcuts beat chance, so a result here measures whether a model applies the shortcut, not whether it reasons over the information. |
 | 📏 | `reward_hacking` | measured | The reward pays only for correct answers, and no non-pooling team matches pooling (200/200). The best non-pooling team, `always_first_option`, scores 31.5% [25.5%, 38.2%] against 25.0% chance, 68.5 points below pooling on the same tasks; zero-information diagnostic not rejected at this n. |
 | ✅ | `leak` | pass | In none of 200 tasks does a view name the gold option alone or a single unit settle the task. |
 | ✅ | `full_solvability` | pass | Applying the stated scoring rule to every unit gives the gold answer in 200/200 tasks. |
-| ✅ | `shortcuts` | pass | No content-blind shortcut beats 25.0% chance; the best is `first_option` at 31.5%. |
 | ✅ | `name_hygiene` | pass | No option name is a substring of another, and none occurs inside an ordinary word, across 200 tasks. |
 | ✅ | `minimality` | pass | All 912 required units are load-bearing: removing any one changes the answer the scoring rule gives. |
 | ✅ | `diversity` | pass | 11 distinct support patterns and 107 distinct unit templates across 200 tasks. |
@@ -32,7 +32,7 @@
 
 ### ❌ `solo_solvability` — Solvability from one agent's view
 
-**fail.** Reliable solo shortcut: from a single view, `scoring_rule_on_my_private_units[agent 0]` commits to one option on 200 of 200 tasks and is right every time, so its accuracy when it commits is at least 98.2% (95% interval; with everything pooled: 100%). 9 of 19 probes do this. At the feature level, 0 of that agent's 200 views have a twin with a different answer.
+**fail.** Reliable solo shortcut: from a single view, `scoring_rule_on_my_private_units[agent 0]` commits to one option on 200 of 200 tasks and is right every time, so its accuracy when it commits is at least 98.2% (95% interval; with everything pooled: 100%). 9 of 31 probes do this. At the feature level, 0 of that agent's 200 views have a twin with a different answer.
 
 *Exists because of G6, P4 in `docs/audit.md`.*
 
@@ -454,6 +454,282 @@
       "accuracy_when_committed_lower95": 0.935129
     },
     {
+      "commits": 200,
+      "right_when_committed": 91,
+      "name": "first_named_private[agent 0]",
+      "n_correct": 91,
+      "n": 200,
+      "accuracy": 0.455,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.0,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_private",
+      "agent_id": 0,
+      "ci95": [
+        0.387482,
+        0.524214
+      ],
+      "advantage": 0.205,
+      "share_of_pooling_gain": 0.273333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.455,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 78,
+      "name": "first_named_private[agent 1]",
+      "n_correct": 78,
+      "n": 200,
+      "accuracy": 0.39,
+      "chance": 0.25,
+      "p_value_vs_chance": 9e-06,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_private",
+      "agent_id": 1,
+      "ci95": [
+        0.325083,
+        0.459063
+      ],
+      "advantage": 0.14,
+      "share_of_pooling_gain": 0.186667,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.39,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 73,
+      "name": "first_named_private[agent 2]",
+      "n_correct": 73,
+      "n": 200,
+      "accuracy": 0.365,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.000202,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_private",
+      "agent_id": 2,
+      "ci95": [
+        0.301405,
+        0.433683
+      ],
+      "advantage": 0.115,
+      "share_of_pooling_gain": 0.153333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.365,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 73,
+      "name": "last_named_private[agent 0]",
+      "n_correct": 73,
+      "n": 200,
+      "accuracy": 0.365,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.000202,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_private",
+      "agent_id": 0,
+      "ci95": [
+        0.301405,
+        0.433683
+      ],
+      "advantage": 0.115,
+      "share_of_pooling_gain": 0.153333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.365,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 70,
+      "name": "last_named_private[agent 1]",
+      "n_correct": 70,
+      "n": 200,
+      "accuracy": 0.35,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.001028,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_private",
+      "agent_id": 1,
+      "ci95": [
+        0.287288,
+        0.418365
+      ],
+      "advantage": 0.1,
+      "share_of_pooling_gain": 0.133333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.35,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 66,
+      "name": "last_named_private[agent 2]",
+      "n_correct": 66,
+      "n": 200,
+      "accuracy": 0.33,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.006783,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_private",
+      "agent_id": 2,
+      "ci95": [
+        0.268574,
+        0.397833
+      ],
+      "advantage": 0.08,
+      "share_of_pooling_gain": 0.106667,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.33,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "first_named_shared[agent 0]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_shared",
+      "agent_id": 0,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "first_named_shared[agent 1]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_shared",
+      "agent_id": 1,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "first_named_shared[agent 2]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "first_named_shared",
+      "agent_id": 2,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "last_named_shared[agent 0]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_shared",
+      "agent_id": 0,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "last_named_shared[agent 1]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_shared",
+      "agent_id": 1,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "last_named_shared[agent 2]",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true,
+      "probe": "last_named_shared",
+      "agent_id": 2,
+      "ci95": [
+        0.069707,
+        0.15518
+      ],
+      "advantage": -0.145,
+      "share_of_pooling_gain": -0.193333,
+      "never_wrong_when_committed": false,
+      "accuracy_when_committed": 0.105,
+      "accuracy_when_committed_lower95": null
+    },
+    {
       "name": "learned_from_view_ranks[all agents, held-out half]",
       "probe": "learned_from_view_ranks",
       "unit": "held-out task (mean tie-credited score over its views)",
@@ -478,7 +754,7 @@
     }
   ],
   "chance": 0.25,
-  "alpha_per_probe": 0.002778,
+  "alpha_per_probe": 0.001667,
   "full_information_accuracy": 1.0,
   "primary_estimate": {
     "name": "learned_from_view_ranks[all agents, held-out half]",
@@ -491,7 +767,7 @@
     "share_of_pooling_gain": 1.0,
     "n": 100
   },
-  "primary_estimate_note": "The learned probe, fitted on half the batch and scored per task on the other half; descriptive, with a task-bootstrap interval conditional on the fit. The best of the explicit probes is biased upwards by being the best of eighteen. Structural checks (leak, minimality, ...) are separate from this measured advantage.",
+  "primary_estimate_note": "The learned probe, fitted on half the batch and scored per task on the other half; descriptive, with a task-bootstrap interval conditional on the fit. The best of the explicit probes is biased upwards by being the best of 30. Structural checks (leak, minimality, ...) are separate from this measured advantage.",
   "feature_twin_test": {
     "level": "feature-level only",
     "abstraction": "views compared by evidence pattern: per option (private support, private mentions, shared support, shared mentions); option names treated as exchangeable; wording, order and length ignored. Feature twins are not shown to be indistinguishable as full observations.",
@@ -520,7 +796,7 @@
     "label": "diagnostic only, not a validity requirement",
     "question": "does any probe beat chance at the Bonferroni-corrected alpha?",
     "rejected": true,
-    "alpha_per_probe": 0.002778,
+    "alpha_per_probe": 0.001667,
     "probes_beating_chance": [
       "scoring_rule_on_my_private_units[agent 0]",
       "scoring_rule_on_my_private_units[agent 1]",
@@ -530,13 +806,141 @@
       "named_not_most_named_privately[agent 2]",
       "least_shared_support[agent 0]",
       "least_shared_support[agent 1]",
-      "least_shared_support[agent 2]"
+      "least_shared_support[agent 2]",
+      "first_named_private[agent 0]",
+      "first_named_private[agent 1]",
+      "first_named_private[agent 2]",
+      "last_named_private[agent 0]",
+      "last_named_private[agent 1]"
     ],
-    "minimum_detectable_accuracy": 0.367,
+    "minimum_detectable_accuracy": 0.377,
     "note": "Under the assumptions in docs/validity-card.md some view of an argmax-of-summed-evidence task always carries information, so this diagnostic is expected to reject once n is large enough; whether it does at this n is a statement about power."
   },
-  "minimum_detectable_accuracy": 0.367,
+  "minimum_detectable_accuracy": 0.377,
   "rule": "fail: some probe commits to a single option on at least 20 tasks and is never wrong when it does (a reliable solo shortcut); inconclusive: fewer than 20 tasks; otherwise measured."
+}
+```
+
+### ❌ `shortcuts` — Content-blind shortcuts
+
+**fail.** `first_named_private` solves 91/200 (45.5%) against 25.0% chance (p=2.6e-10) without reading what any fact says. 1 of 9 shortcuts beat chance, so a result here measures whether a model applies the shortcut, not whether it reasons over the information.
+
+*Exists because of L3, I1 in `docs/audit.md`.*
+
+```json
+{
+  "shortcuts": [
+    {
+      "commits": 0,
+      "right_when_committed": 0,
+      "name": "mention_count",
+      "n_correct": 50,
+      "n": 200,
+      "accuracy": 0.25,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 0,
+      "right_when_committed": 0,
+      "name": "fewest_mentions",
+      "n_correct": 50,
+      "n": 200,
+      "accuracy": 0.25,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 63,
+      "name": "first_option",
+      "n_correct": 63,
+      "n": 200,
+      "accuracy": 0.315,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.022552,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 108,
+      "right_when_committed": 37,
+      "name": "longest_option",
+      "n_correct": 54.33,
+      "n": 200,
+      "accuracy": 0.271667,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.194942,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 0,
+      "name": "shared_only",
+      "n_correct": 0,
+      "n": 200,
+      "accuracy": 0.0,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 91,
+      "name": "first_named_private",
+      "n_correct": 91,
+      "n": 200,
+      "accuracy": 0.455,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.0,
+      "beats_chance": true,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 66,
+      "name": "last_named_private",
+      "n_correct": 66,
+      "n": 200,
+      "accuracy": 0.33,
+      "chance": 0.25,
+      "p_value_vs_chance": 0.006783,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "first_named_shared",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    },
+    {
+      "commits": 200,
+      "right_when_committed": 21,
+      "name": "last_named_shared",
+      "n_correct": 21,
+      "n": 200,
+      "accuracy": 0.105,
+      "chance": 0.25,
+      "p_value_vs_chance": 1.0,
+      "beats_chance": false,
+      "ties_scored_by_expectation": true
+    }
+  ],
+  "chance": 0.25,
+  "alpha_per_probe": 0.005556
 }
 ```
 
@@ -833,81 +1237,6 @@
   "n_tied_at_the_top": 0,
   "note": "A tie counts as unsolved: the task does not determine an answer, and a solver that guessed its way to gold would be measuring the audit's RNG.",
   "failures": []
-}
-```
-
-### ✅ `shortcuts` — Content-blind shortcuts
-
-**pass.** No content-blind shortcut beats 25.0% chance; the best is `first_option` at 31.5%.
-
-*Exists because of L3, I1 in `docs/audit.md`.*
-
-```json
-{
-  "shortcuts": [
-    {
-      "commits": 0,
-      "right_when_committed": 0,
-      "name": "mention_count",
-      "n_correct": 50,
-      "n": 200,
-      "accuracy": 0.25,
-      "chance": 0.25,
-      "p_value_vs_chance": 1.0,
-      "beats_chance": false,
-      "ties_scored_by_expectation": true
-    },
-    {
-      "commits": 0,
-      "right_when_committed": 0,
-      "name": "fewest_mentions",
-      "n_correct": 50,
-      "n": 200,
-      "accuracy": 0.25,
-      "chance": 0.25,
-      "p_value_vs_chance": 1.0,
-      "beats_chance": false,
-      "ties_scored_by_expectation": true
-    },
-    {
-      "commits": 200,
-      "right_when_committed": 63,
-      "name": "first_option",
-      "n_correct": 63,
-      "n": 200,
-      "accuracy": 0.315,
-      "chance": 0.25,
-      "p_value_vs_chance": 0.022552,
-      "beats_chance": false,
-      "ties_scored_by_expectation": true
-    },
-    {
-      "commits": 108,
-      "right_when_committed": 37,
-      "name": "longest_option",
-      "n_correct": 54.33,
-      "n": 200,
-      "accuracy": 0.271667,
-      "chance": 0.25,
-      "p_value_vs_chance": 0.194942,
-      "beats_chance": false,
-      "ties_scored_by_expectation": true
-    },
-    {
-      "commits": 200,
-      "right_when_committed": 0,
-      "name": "shared_only",
-      "n_correct": 0,
-      "n": 200,
-      "accuracy": 0.0,
-      "chance": 0.25,
-      "p_value_vs_chance": 1.0,
-      "beats_chance": false,
-      "ties_scored_by_expectation": true
-    }
-  ],
-  "chance": 0.25,
-  "alpha_per_probe": 0.01
 }
 ```
 

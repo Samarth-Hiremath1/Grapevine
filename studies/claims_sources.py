@@ -76,3 +76,35 @@ def shortcut_rule_bounds() -> dict[str, float]:
         "lower_20": 0.025 ** (1 / 20),
         "lower_200": 0.025 ** (1 / 200),
     }
+
+
+def first_note_rule() -> dict[str, float]:
+    """A4: "answer with the venue in my first private note", before and after re-ordering.
+
+    Role views, not independent trials: three agents share each of 200 tasks.
+
+    Returns:
+        dict[str, float]: Views right on ``venue_choice`` as shipped and with the
+        gold-naming notes first, the number of views, and the share of
+        ``hidden_profile_v2``'s private mentions that name gold (seeds 0-199).
+    """
+    from grapevine import get_environment
+    from grapevine.audit.solvers import mention_order
+
+    venue, v2 = get_environment("venue_choice"), get_environment("hidden_profile_v2")
+    shipped = first = views = 0
+    shares: list[float] = []
+    for seed in range(200):
+        task = venue.generate(seed)
+        for view in task.views:
+            notes = [u.text for u in view.private]
+            moved = sorted(notes, key=lambda t: task.gold_answer not in t)
+            shipped += mention_order(notes[0], task.answer_space) == [[task.gold_answer]]
+            first += mention_order(moved[0], task.answer_space) == [[task.gold_answer]]
+            views += 1
+        other = v2.generate(seed)
+        for view in other.views:
+            named = mention_order("\n".join(u.text for u in view.private), other.answer_space)
+            shares.append(sum(m == [other.gold_answer] for m in named) / len(named))
+    return {"shipped": shipped, "gold_notes_first": first, "views": views,
+            "v2_random_private_mention": sum(shares) / len(shares)}

@@ -50,6 +50,27 @@ it, and neither do `measured` (an advantage quantified, no failure confirmed) or
 shortcuts; [the Validity Card](validity-card.md) says exactly what one can and
 cannot establish.
 
+## Check your own prompts
+
+You do not need an environment class. Pass one agent's exact input in two or
+more versions of a task, with the correct answer of each, to
+[`check_matched_inputs`](api.md#matched-variants):
+
+```python
+from grapevine import MatchedVariant, check_matched_inputs
+
+seen = "Options: A, B\nYour note: A has a hall."   # everything the agent receives
+result = check_matched_inputs("agent 0", [
+    MatchedVariant("world 1", seen, label="A"),    # the other agents' notes favour A
+    MatchedVariant("world 2", seen, label="B"),    # the other agents' notes favour B
+], answer_set=["A", "B"])
+print(result.status, result.accuracy_bound)        # matched 0.5
+```
+
+`matched` means an agent that sees only this input is right at most half the
+time over these two versions. It says nothing about your original tasks, or
+about whether agents communicate.
+
 ## Next
 
 - [Write an environment](writing-an-environment.md) and audit it.

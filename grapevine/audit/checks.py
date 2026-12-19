@@ -25,6 +25,7 @@ from typing import Any
 from grapevine.audit.card import CheckResult, Status
 from grapevine.audit.solvers import (
     DEGENERATE_POLICIES,
+    ORDER_SOLVERS,
     SHORTCUT_SOLVERS,
     count_mentions,
     genuine_pooling,
@@ -511,6 +512,7 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
         "scoring_rule_on_my_private_units": private_scoring_rule,
         "named_not_most_named_privately": named_not_most_named_privately,
         "least_shared_support": least_shared_support,
+        **ORDER_SOLVERS,
     }
     n_agents = max(t.n_agents for t in ctx.tasks)
     # The learned probe is descriptive (no test), so it is not in the family.
@@ -607,7 +609,7 @@ def check_solo_solvability(ctx: CheckContext) -> CheckResult:
             "The learned probe, fitted on half the batch and scored per task on the "
             "other half; descriptive, with a task-bootstrap interval conditional on the "
             "fit. The best of the explicit probes is biased upwards by being the best "
-            "of eighteen. Structural checks (leak, minimality, ...) are separate from "
+            f"of {len(rows) - (learned_row is not None)}. Structural checks (leak, minimality, ...) are separate from "
             "this measured advantage."
         ),
         "feature_twin_test": twins,

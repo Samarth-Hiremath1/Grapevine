@@ -33,6 +33,7 @@ from typing import Any
 
 from grapevine import Environment, audit, get_environment
 from grapevine.audit.checks import minimum_detectable_accuracy
+from grapevine.audit.solvers import ORDER_SOLVERS
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_PATH = Path(__file__).resolve().parent / "README.md"
@@ -41,6 +42,8 @@ N_RANGES = 40
 N_DETECTION_RANGES = 10
 N_TASKS = 200
 POWER_LIMITED = ("solo_solvability", "reward_hacking")
+#: ``solo_solvability``'s tested probes times the three agents of the clean environments.
+FAMILY = (6 + len(ORDER_SOLVERS)) * 3
 
 
 def _fixtures() -> Any:
@@ -143,8 +146,7 @@ def markdown(clean: dict[str, Any], caught: dict[str, Any]) -> str:
     Returns:
         str: Markdown text.
     """
-    family = 6 * 3 + 1  # solo_solvability's probes x agents, plus the learned probe
-    mda = minimum_detectable_accuracy(N_TASKS, 0.25, 0.05 / family)
+    mda = minimum_detectable_accuracy(N_TASKS, 0.25, 0.05 / FAMILY)
     lines = [
         "# Battery calibration: false positives and missed defects",
         "",
@@ -201,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     clean, caught = measure(), detection()
     text = markdown(clean, caught)
     data = json.dumps({"clean": clean, "detection": caught,
-                       "minimum_detectable_accuracy": minimum_detectable_accuracy(N_TASKS, 0.25, 0.05 / 19)},
+                       "minimum_detectable_accuracy": minimum_detectable_accuracy(N_TASKS, 0.25, 0.05 / FAMILY)},
                       indent=2) + "\n"
     if args.check:
         same = all(path.exists() and path.read_text(encoding="utf-8") == fresh

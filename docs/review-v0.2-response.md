@@ -1,5 +1,10 @@
 # Response to the external review
 
+*Note, 2026-12-18:* the reviewer was an AI model instance (Claude) given fresh
+context and the repository, not a person. "External" and "independent", here and
+wherever this review is mentioned, mean only that it did not see the work being
+done.
+
 The review is `docs/review-v0.2.md`, committed verbatim. Each finding was
 re-derived independently before anything was changed; the numbers that differ
 from the review's are given. Re-derivations that need code are in
