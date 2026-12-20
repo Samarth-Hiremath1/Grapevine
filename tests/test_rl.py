@@ -8,11 +8,13 @@ test -- are in ``test_rl_training.py``.
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
 import pytest
 
 from grapevine.audit import Status, audit
+from grapevine.audit.solvers import ORDER_SOLVERS, SHORTCUT_SOLVERS
 from grapevine.envs import get_environment
 from grapevine.envs.hidden_profile_v2 import HiddenProfileV2
 from grapevine.rl import (
@@ -340,14 +342,28 @@ class TestEval:
         assert report.seeds == (10000, 10010), "evaluates on the declared eval seeds"
         assert len(trajectories) == 10
 
-    def test_baselines_are_at_or_below_chance_on_v2(self) -> None:
-        """The shortcut-removed probe: on v2's eval split no cheap strategy wins."""
+    def test_on_v2_only_the_order_baselines_beat_chance(self) -> None:
+        """On v2's eval split no order-blind strategy wins; naming a private option does.
+
+        v2 equalised name counts over the pooled text, so this test once said no
+        cheap strategy won. Its private notes name few of the options, so the one
+        they name first or last is gold more often than chance
+        (``docs/audit.md``, A4), and the report now shows that as the bar.
+        """
         tasks = [ENV.generate(s) for s in range(10000, 10200)]
         rows = baselines(tasks)
         chance = rows["chance"]["accuracy"]
+        best = next(k for k in rows if k.startswith("best content-blind"))
+        assert best == "best content-blind shortcut (last_named_private)"
+        assert rows[best]["accuracy"] > chance + 0.06
         for name, row in rows.items():
-            if name != "chance":
+            if name not in ("chance", best):
                 assert row["accuracy"] <= chance + 0.06, (name, row)
+        rng = random.Random(0)
+        for name, solver in SHORTCUT_SOLVERS.items():
+            if name not in ORDER_SOLVERS:
+                right = sum(solver(t.full_view(), t.answer_space, rng) == t.gold_answer for t in tasks)
+                assert right / len(tasks) <= chance + 0.06, name
 
     def test_baselines_expose_v1s_shortcut(self) -> None:
         """And on v0 they would have shown a policy what it had to beat: 100%."""

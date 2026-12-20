@@ -26,9 +26,9 @@ has ever got wrong.
 | Check | What it catches | Came from |
 |---|---|---|
 | `leak` | In any task, a view names only the gold option or holds a unit that outweighs every rival. Zero tolerance | P4, G6, **M2** |
-| `solo_solvability` | A reliable solo shortcut: one agent's view lets a probe commit to the answer and never be wrong (`fail`); otherwise the single-view advantage, measured with an interval and the audit's power (`measured`) | G6, P4, **A1**, **A2**, **M1** |
+| `solo_solvability` | A reliable solo shortcut: one agent's view lets a probe commit to the answer and never be wrong (`fail`); otherwise the single-view advantage, measured with an interval and the audit's power (`measured`) | G6, P4, **A1**, **A2**, **M1**, **A4** |
 | `full_solvability` | The stated scoring rule does not reach the answer even with everything pooled | G5 |
-| `shortcuts` | A content-blind solver — most-named, least-named, first option, longest option, shared facts only — beats chance | L3, I1 |
+| `shortcuts` | A content-blind solver — most-named, least-named, first option, longest option, shared facts only, or the option named first or last in the private or shared notes — beats chance | L3, I1, **A4** |
 | `name_hygiene` | An option name is a substring of another, or hides inside an ordinary word, so name matching counts word fragments | G11, L5 |
 | `minimality` | A unit the environment calls required is not load-bearing | G5 |
 | `diversity` | Every seed is the same puzzle rearranged | L2 |
@@ -78,6 +78,9 @@ bonus for verbosity, and a generator that emits one task forever. Added after
 the v2 eval and the external review: the control's two earlier layouts, each a
 real shortcut (A2, M1); gold left out of the shared facts; agent 0 always
 holding gold's largest share; and a decisive leak in 5%, 10% and 20% of tasks.
+Added in December 2026 after a reported false negative (A4): the notes naming
+gold moved to the top, or the bottom, of each agent's block, and to the top in
+about half the tasks.
 CI requires the check named for each defect to report its declared status, on
 several disjoint seed ranges for the review's findings; the graded leak
 (`gold_share_bias`) is declared `measured`, not `fail`. It requires the control
@@ -185,11 +188,11 @@ check now separates three cases:
 
 The strict zero-information test is still run and reported, labelled as a
 diagnostic. Every card states the minimum detectable accuracy: at 200 tasks, a
-per-agent probe usually misses a true single-view accuracy below 37.2%.
+per-agent probe usually misses a true single-view accuracy below 37.7%.
 
 The clean control and the example show the difference. Their exact
 Bayes-optimal single-view accuracy is 29.8% against 25% chance. Over 40 seed
-ranges each, the zero-information diagnostic rejects on 14 for the control and
+ranges each, the zero-information diagnostic rejects on 11 for the control and
 `solo_solvability` reports `measured` on all 40
 (`studies/battery_calibration/README.md`). For most views, the feature-level twin
 test finds a twin with the same evidence pattern and a different answer; that
@@ -205,7 +208,7 @@ reward's raw scale is not a finding.
 
 ## Known gaps
 
-Found by the external review (`docs/review-v0.2.md`) and re-derived in
+Found by the external review (`docs/review-v0.2.md`, an AI review) and re-derived in
 `studies/v2_eval/review_followup.md`.
 
 - **Fixed: the names-only shortcut (M1).** `solo_solvability` now includes
@@ -216,9 +219,17 @@ Found by the external review (`docs/review-v0.2.md`) and re-derived in
   `legacy_gold_only_private_support`), and fail on every seed range tested.
 - **Fixed: partial leaks (M2).** `leak` fails on a single leaking task. Planted
   leaks in 5%, 10% and 20% of tasks fail on every seed range tested.
+- **Partly fixed in v0.3: order (A4).** Four probes read which option a block
+  names first and last, per agent in `solo_solvability` and once per task, on
+  the pooled view, in `shortcuts`. Any other position is missed: a layout that
+  always names gold *second* passes
+  (`tests/test_order_probes.py::TestDecisionRules::test_a_known_miss_gold_named_second`).
+  So is an order that only the prompts have: the probes read each view's units
+  in the order `AgentView.render()` writes them, not `conditions()`, so a
+  harness that sorts notes when it builds its prompt is not covered.
 - **Open: probes are still a list.** The learned probe covers any rule over its
-  four rank channels, but a shortcut in a channel it does not see -- sentence
-  templates, unit order, text length -- is missed until someone adds it.
+  four rank channels, but a shortcut in a channel no probe sees -- sentence
+  templates, a middle position, text length -- is missed until someone adds it.
 - **Open: the layout cue in conditions.** Nothing audits what a condition
   prompt's sections give away. The rebuilt control and example do not have the
   cue (gold's support is not all private), but `hidden_profile_v2` does.
@@ -252,8 +263,8 @@ part is what makes a check possible:
 a measured single-view advantage, and its card is
 `environments/venue_choice/validity_card.md`. `grapevine/envs/hidden_profile_v2.py`
 is a documented flawed case study: it passed all thirteen checks when it was
-built, and fails `solo_solvability` since the probe added after its eval (A2,
-below).
+built, and fails `solo_solvability` since the probe added after its eval (A2),
+and `shortcuts` on its card since the order probes (A4).
 `tests/fixtures/flawed_envs/__init__.py` is a smaller worked example, and
 `grapevine/envs/adapters.py` shows how an environment that predates the protocol
 is wrapped rather than rewritten.
@@ -285,7 +296,13 @@ change, that noise failed clean environments about one audit in twenty, on
 **What that leaves.** The correction is within a check, not across checks or
 repeated audits, and a check can still be wrong at its nominal rate. Measured
 over 40 disjoint seed ranges (`studies/battery_calibration/README.md`), each
-clean environment's verdict is `measured` on 38 and differs on 2, both ordinary
-type I errors on the randomised gold position: `shortcuts` fails once, because
-`first_option` was right in 66 of 200 tasks, and `balance` warns once, on a
-chi-square of 9.64 against 7.81. Neither is the measured advantage.
+clean environment's verdict is `measured` on 39 and `warn` on 1, where
+`balance` reads a chi-square of 9.64 against 7.81: an ordinary type I error on
+the randomised gold position. No range fails, which for 40 audits is consistent
+with a true rate of up to 8.8% (95%).
+
+Before the order probes one range failed `shortcuts`, because `first_option`
+was right in 66 of 200 tasks. It passes now only because the threshold
+is shared between nine probes instead of five (0.0056 each, not 0.01), and 66
+has p = 0.0068. That is the price of more probes, a slightly less sensitive
+test of each one, not a better audit.

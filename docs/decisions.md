@@ -513,6 +513,37 @@ transcript of the session that made them shows the assistant model labelling
 them, with no person involved. Every description is corrected and the original
 wording quoted; the file is kept as committed (`docs/audit_surfacing_labels.md`).
 
+## Read order with four fixed probes, and accept the cost
+
+*2026-12-18.* The battery read support and name counts but not order
+(`docs/audit.md`, A4). Four probes were added: the option named first and last,
+in the private and in the shared notes. Chosen before the calibration study was
+re-run, and not changed after it:
+
+- **Where each counts.** In `solo_solvability`, per agent, under the existing
+  rule: at least 20 commitments and none wrong. In `shortcuts`, on the pooled
+  view, one trial per task, under the existing corrected test. An evidence lean
+  is unavoidable in these tasks and is measured; the order facts are listed in is
+  not evidence, so a significant advantage from it is a defect, as it already was
+  for name counts. Gold first in only half the tasks is therefore `measured`
+  in the first check and `fail` in the second.
+- **Not added.** The k-th position for every k, position features in the learned
+  probe (which would change the primary estimate on every committed card), and
+  reading order from `conditions()`. Each misses something; the misses are listed
+  under "Known gaps", and one is an executable test.
+- **Cost.** `solo_solvability` now corrects over 30 probes instead of 18 and
+  `shortcuts` over nine instead of five. On the calibration ranges the
+  zero-information diagnostic drops from 14 ranges to 11 of 40 for each clean
+  environment, the minimum detectable accuracy rises from 37.2% to 37.7%, and
+  the one false failure is gone only because the threshold moved
+  (`docs/audit-battery.md`). Every planted flaw is still caught on 10 of 10
+  ranges. The calibration file from before the change is kept as
+  `studies/battery_calibration/results_before_order_probes.json`. (The earlier
+  calibration script divided by 19 where the audit divided by 18; it now uses
+  the audit's number.)
+- **`hidden_profile_v2`** now fails `shortcuts` too. It failed before, and no
+  eval number depends on its card.
+
 ## Make the learned probe descriptive, and stop reading equivalence into tests
 
 *2026-12-17.* The learned single-view probe scored every agent's view of a
@@ -528,7 +559,7 @@ diagnostic lost its broadest probe. On
 moves from [27.3%, 37.8%] to [29.4%, 35.5%]
 (`environments/venue_choice/validity_card.json`). The new interval is too
 narrow as a confidence interval: it leaves out the variance of fitting the
-probe, which an independent review measured across 40 seed ranges as larger
+probe, which a separate AI review measured across 40 seed ranges as larger
 than the bootstrap's standard error (`docs/review-v0.3.md`). Over the 40 calibration ranges
 the diagnostic now rejects on 14 rather than 17 for each clean environment
 (ranges that only the learned probe had rejected);

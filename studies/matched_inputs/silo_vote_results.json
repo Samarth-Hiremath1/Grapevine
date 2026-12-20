@@ -1,0 +1,105 @@
+{
+  "label": "SILO-BENCH I-03, six shipped input files; no model was run",
+  "upstream": "https://github.com/jwyjohn/acl26-silo-bench",
+  "commit": "e74127782ed1c42fff474249961f022c063d76f2",
+  "sha256": {
+    "benchmarks/I-03_n2.json": "b909bbe951338d9a6691cca550a55fefa40a713141c7a0db1c83059c23df59f0",
+    "benchmarks/I-03_n5.json": "1382c82bef7b37e8fd890d35cd45a730c169375ee27d2eb80f9e0b35b2c0d901",
+    "benchmarks/I-03_n10.json": "21d685a502dc8edda4bfe6cb967ea5ed73e1427472a1ff556925f71ad4e35fd9",
+    "benchmarks/I-03_n20.json": "11e073584a5fb5e586e72011ba10e4b97a9bb75768bafa6e0d8b08e39952434f",
+    "benchmarks/I-03_n50.json": "4aaa5f1bd97324d2e99b54a5b8055626c74323c42590f1c15ddd4390461a3010",
+    "benchmarks/I-03_n100.json": "9a8887965281caaf710888456cc7b5dc2d84b261ec7dbd2764e68475aa94f1ec",
+    "src/utils/metrics.py": "d0dbd36a281f5e475522c1db7f1a0522831bc760a6f83b7a4198eef3acc1d06e",
+    "src/utils/prompts.py": "bb6cc29e3421ccfb2b389eb117fd675e17577b88a2f77ee8760e69f8d762f04e"
+  },
+  "cases": {
+    "2": {
+      "n_agents": 2,
+      "candidates": 4,
+      "local_rule_right": 2,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 1,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": [
+        {
+          "agent": 0,
+          "no_unique_win_for": [
+            "Candidate_A",
+            "Candidate_B",
+            "Candidate_C"
+          ]
+        }
+      ]
+    },
+    "5": {
+      "n_agents": 5,
+      "candidates": 4,
+      "local_rule_right": 5,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 5,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": []
+    },
+    "10": {
+      "n_agents": 10,
+      "candidates": 4,
+      "local_rule_right": 10,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 10,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": []
+    },
+    "20": {
+      "n_agents": 20,
+      "candidates": 4,
+      "local_rule_right": 20,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 20,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": []
+    },
+    "50": {
+      "n_agents": 50,
+      "candidates": 4,
+      "local_rule_right": 50,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 50,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": []
+    },
+    "100": {
+      "n_agents": 100,
+      "candidates": 4,
+      "local_rule_right": 100,
+      "local_rule_tied": 0,
+      "local_rule_success_rate": 1.0,
+      "matched_roles": 100,
+      "accuracy_bounds": [
+        0.25
+      ],
+      "not_constructible": []
+    }
+  },
+  "n_cases": 6,
+  "roles": 187,
+  "local_rule_right": 187,
+  "cases_with_full_success_rate": 6,
+  "matched_roles": 186,
+  "not_constructible": 1,
+  "visible_scope": "system prompt for each of the three protocols, from upstream's generate_system_prompt, and the user prompt; later messages and tool results are not covered"
+}

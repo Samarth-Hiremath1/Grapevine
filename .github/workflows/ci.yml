@@ -62,7 +62,7 @@ jobs:
 
       - name: hidden_profile_v2's Validity Card regenerates byte-identically
         run: |
-          # Exits 2: v2 fails solo_solvability (docs/audit.md, A2). Any other
+          # Exits 2: v2 fails its audit (docs/audit.md, A2 and A4). Any other
           # exit code, or any change to the card, fails this step.
           .venv/bin/grapevine audit hidden_profile_v2 --n 200 --seed 0 \
             --out environments/hidden_profile_v2 && exit 1 || test $? -eq 2

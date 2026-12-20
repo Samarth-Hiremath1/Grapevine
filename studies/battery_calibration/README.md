@@ -8,13 +8,13 @@ Each audited on 40 disjoint ranges of 200 seeds (seeds 0 to 7999).
 
 | Environment | Audits | Overall verdicts | Failing checks | `solo_solvability` | `reward_hacking` | Zero-information diagnostic rejected (solo / reward) |
 |---|---:|---|---|---|---|---|
-| `control` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 14 / 17 |
-| `venue_choice` | 40 | fail ×1, measured ×38, warn ×1 | `shortcuts` ×1 | measured ×40 | measured ×40 | 14 / 18 |
+| `control` | 40 | measured ×39, warn ×1 | none | measured ×40 | measured ×40 | 11 / 17 |
+| `venue_choice` | 40 | measured ×39, warn ×1 | none | measured ×40 | measured ×40 | 11 / 18 |
 
 The zero-information diagnostic rejects on some ranges and not others, because
 these environments really do lean towards the answer from one view and the lean
 is near what 200 tasks can detect (a per-agent probe usually misses a true
-single-view accuracy below 37.2%). The statuses do not follow it.
+single-view accuracy below 37.7%). The statuses do not follow it.
 
 ## Negative controls
 
@@ -25,6 +25,9 @@ Each audited on 10 disjoint ranges of 200 seeds, from seed 50000.
 | `answer_leak` | `leak` | fail | 10/10 |
 | `colliding_names` | `name_hygiene` | warn | 10/10 |
 | `gold_least_shared` | `solo_solvability` | fail | 10/10 |
+| `gold_notes_first` | `solo_solvability` | fail | 10/10 |
+| `gold_notes_first_half` | `shortcuts` | fail | 10/10 |
+| `gold_notes_last` | `solo_solvability` | fail | 10/10 |
 | `gold_share_bias` | `solo_solvability` | measured | 10/10 |
 | `legacy_gold_only_private_support` | `solo_solvability` | fail | 10/10 |
 | `legacy_pointer_support` | `solo_solvability` | fail | 10/10 |

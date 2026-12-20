@@ -129,6 +129,49 @@ refused unless their SHA-256 digests match:
 | `benchmarks/I-04_n50.json` | `f077bdff75cc92b38f05cab7a31318987394b34995dda46869a687cdb11b1b4b` |
 | `benchmarks/I-04_n100.json` | `7774f0dc460beeef9dd1b389c6f5889567cf254c25adf8921a841fbe8449e4fc` |
 
+## A second external example: SILO-BENCH I-03
+
+I-04 is an OR, so what one shard settles is obvious in advance. Task I-03
+("Distributed Vote") is an aggregation: each agent holds 25 votes for four
+candidates and must name the candidate with the most votes overall. Read as
+instructions, it needs every shard. The question a benchmark author would want
+answered is whether the shipped *data* needs them too.
+
+It does not. The rule *submit the most common candidate in my own shard* is right for
+187 of 187 agents in the six shipped files (2 to 100 agents). Upstream's own
+`compute_success_rate` gives a team that does this, and sends no messages, a
+success rate of 1.0 on 6 of 6 files. The reason is in the generator
+(`benchmark_generator/paradigm_i.py`, lines 172–175), which sets every second
+vote to the winner before splitting the votes into consecutive shards, so each
+shard gets its own majority or near it. All six files show that pattern.
+
+So on these files a perfect I-03 score by itself cannot show that agents
+combined their votes. It is a fact about six input files. No model was run; it does
+not show that any model answered this way, it says nothing about the other 29
+tasks or the paper's conclusions, and the agents in a file share one vote, so
+187 is a count of roles, not of independent observations.
+
+Matched variants show what the same instructions look like when the shortcut
+cannot help. Hold one agent's system prompts (all three protocols, built by
+upstream's own function) and user prompt fixed, and in every other shard
+exchange the names of the original winner and one other candidate. Shard sizes,
+candidates and the task text do not change, and each of the four candidates
+wins once. This works for 186 agents and fails for 1: agent 0 in the two-agent
+file, whose own lead the single other shard cannot overturn. One edit rule was
+fixed in advance and no second one was tried. For the 186, any policy that
+sees only its own prompts has expected accuracy at most 1/4 on a uniformly
+chosen variant.
+
+These variants are legitimate under the task's instructions but not draws from
+its generator, which would practically never give an agent a shard that
+disagrees with the answer. An author who wants I-03 to need communication could
+spread the winner's votes unevenly over the shards; the same script would then
+report how often the local rule still works. The integration is
+`studies/matched_inputs/silo_vote.py`; it reads the benchmark's JSON, calls its
+scorer, and hands four strings per agent to `check_matched_inputs`. Later
+messages and tool results are not covered. The pinned digests are in
+`studies/matched_inputs/silo_vote_results.json`.
+
 ## Limitations
 
 - Matched groups are constructed controls, not natural draws. The 1/*k* bound
@@ -158,10 +201,13 @@ The SILO-BENCH counts need the upstream checkout; nothing is downloaded for you:
 ```bash
 git clone https://github.com/jwyjohn/acl26-silo-bench
 git -C acl26-silo-bench checkout e74127782ed1c42fff474249961f022c063d76f2
-uv run python -m studies.matched_inputs.silo acl26-silo-bench
+uv run python -m studies.matched_inputs.silo acl26-silo-bench        # I-04
+uv run python -m studies.matched_inputs.silo_vote acl26-silo-bench   # I-03
 ```
 
-and compare with `studies/matched_inputs/silo_results.json`.
+and compare with `silo_results.json` and `silo_vote_results.json` in
+`studies/matched_inputs/`. The I-03 script imports two upstream modules, after
+checking their digests.
 
 ## References
 
@@ -183,7 +229,7 @@ and compare with `studies/matched_inputs/silo_results.json`.
 
 ## How this was made
 
-The matched-input helper, the replays, the SILO-BENCH check and the drafts of
+The matched-input helper, the replays, the SILO-BENCH checks and the drafts of
 this note were written by an AI coding assistant (Claude, in Claude Code) at
 the author's direction, under the repository's working rules: no number
 without a committed source, and no model calls or paid runs for this release.

@@ -19,6 +19,7 @@ import re
 import pytest
 
 from grapevine.audit import CHECK_IDS, Status, audit
+from grapevine.audit.solvers import ORDER_SOLVERS
 from grapevine.envs import ENVIRONMENTS, get_environment
 from grapevine.envs._pool_v2 import DOMAINS, POOL_SHA256, pool_digest
 from grapevine.envs.hidden_profile_v2 import HiddenProfileV2, HiddenProfileV2Config
@@ -299,28 +300,41 @@ class TestConfigValidation:
 
 
 class TestAuditPasses:
-    """v2 passes every check except the one added after its eval (A2).
+    """v2 fails only checks whose probes were added after its eval.
 
     It passed the battery as it stood when it was built. The ``hidden_profile_v2``
     eval then found a single-agent shortcut the battery lacked a probe for
-    (``docs/audit.md``, A2). The generator is frozen (``CLAUDE.md`` rule 6), so
-    the failure is pinned here rather than designed away.
+    (``docs/audit.md``, A2). The order probes added in v0.3 then fail
+    ``shortcuts`` on some ranges: its private notes name few of the options, so
+    any option they name, the first included, is gold more often than chance.
+    The generator is frozen (``CLAUDE.md`` rule 6), so the failures are pinned
+    here rather than designed away.
     """
 
-    def test_fails_only_solo_solvability_on_the_committed_card_seeds(self) -> None:
+    def test_the_failures_on_the_committed_card_seeds(self) -> None:
         card = audit(get_environment("hidden_profile_v2"), n_tasks=200, seed=0)
         not_passing = {
             r.check_id: r.status for r in card.results
             if r.status not in (Status.PASS, Status.MEASURED)
         }
-        assert not_passing == {"solo_solvability": Status.FAIL}, not_passing
+        assert not_passing == {"solo_solvability": Status.FAIL, "shortcuts": Status.FAIL}, not_passing
+        beating = [r["name"] for r in card.get("shortcuts").detail["shortcuts"] if r["beats_chance"]]
+        assert beating == ["first_named_private"]
         assert len(card.results) == len(CHECK_IDS)
 
     @pytest.mark.parametrize("seed", [0, 2000, 9000, 10000])
     def test_the_same_on_other_seed_ranges(self, seed: int) -> None:
-        """Including the held-out eval seeds, where it was scored."""
+        """Including the held-out eval seeds, where it was scored.
+
+        ``solo_solvability`` fails everywhere. ``shortcuts`` is a significance
+        test on a real but modest advantage, so it may miss on a range; when it
+        fails, only the order probes are responsible.
+        """
         card = audit(get_environment("hidden_profile_v2"), n_tasks=200, seed=seed)
-        assert card.flagged_checks == ("solo_solvability",), card.flagged_checks
+        assert "solo_solvability" in card.flagged_checks
+        assert set(card.flagged_checks) <= {"solo_solvability", "shortcuts"}, card.flagged_checks
+        beating = {r["name"] for r in card.get("shortcuts").detail["shortcuts"] if r["beats_chance"]}
+        assert beating <= set(ORDER_SOLVERS), beating
 
     def test_is_registered_but_not_the_default(self) -> None:
         """Kept as a documented flawed case study; venue_choice is the default."""

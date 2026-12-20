@@ -21,7 +21,7 @@ reading it, an objective that never reaches the models, a scorer that can be
 farmed. It runs offline, with no model and no API key, and writes a Validity
 Card. The checks are tested against planted flaws they have to catch, and a
 clean control they have to pass. A pass means those thirteen checks found
-nothing, which is less than it sounds: an independent review found shortcuts
+nothing, which is less than it sounds: a separate AI review found shortcuts
 the audit misses, and they are listed in the docs.
 
 Then I ran a small pre-registered eval on the environment built to pass it, and

@@ -2,8 +2,8 @@
 
 Sections 1 and 2 are the record of v0.1.0 and v0.2. `0.2.0` was merged to
 `main` (`6cba4e5`) but never tagged or published. Sections 3 to 5 now describe
-v0.3.0, on `release-prep/v0.3`, pushed and open as PR #3; not merged, tagged
-or published.
+v0.3.0: PR #3 merged to `main` as `4ecfdd6`; a follow-up is on
+`sprint/order-shortcut`. Not tagged or published.
 
 **The rule for every step below.** No merge, no tag, no GitHub release, no PyPI
 upload and no announcement happens unless (a) every GitHub CI job has passed
@@ -11,7 +11,7 @@ on the exact commit concerned, and (b) Samarth has approved that specific
 step. A red, pending, cancelled or partial run means stop. CI passing elsewhere,
 or locally, does not count.
 
-Done so far: v0.1.0 merged and tagged; v0.2 merged, never tagged. Nothing has
+Done so far: v0.1.0 merged and tagged; v0.2 and PR #3 merged, not tagged. Nothing has
 been published to PyPI or announced.
 
 ## 0. Decisions to approve before anything is pushed
@@ -82,8 +82,10 @@ as a tool, venue_choice, and smoke-tested GRPO wiring", with the body in
 
 ## 3. v0.3.0: push the branch and open the PR
 
-Steps 1 and 2 are done: the branch was pushed and opened as
-https://github.com/Samarth-Hiremath1/Grapevine/pull/3. Nothing after that.
+Done: opened as https://github.com/Samarth-Hiremath1/Grapevine/pull/3 and merged
+2026-12-18 with Samarth's approval as `4ecfdd6`. **CI on `4ecfdd6`: green**, all
+seven jobs: https://github.com/Samarth-Hiremath1/Grapevine/actions/runs/50257665665
+The same steps and the same CI gate apply to `sprint/order-shortcut`.
 
 1. Review `release-prep/v0.3` locally (cut from `origin/main` at `6cba4e5`; it
    carries the unpushed v0.2 merge record and the Apache-2.0 relicensing).
@@ -130,8 +132,8 @@ Stated in the docs; none blocks the release, but each should be known:
 - `solo_solvability` and `reward_hacking` report `measured`, not `pass`, for any
   environment whose answer is decided by summed evidence; whether a measured
   advantage is acceptable is the user's judgement.
-- Probes and the twin test see support and name counts per block, not wording,
-  order or length.
+- Probes see support, name counts and the first- and last-named option per
+  block, not wording, length or other positions; the twin test sees counts only.
 - The condition prompts' layout is not audited; `hidden_profile_v2`'s
   full-information prompt carries a cue.
 - Every fixture was written by the author of the checks.
