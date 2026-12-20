@@ -146,10 +146,7 @@ and release steps are in
 
 ## How this was made
 
-The code, the audits and the write-ups were produced largely with an AI coding
-assistant (Claude, in Claude Code) at the author's direction. The reviews under
-`docs/` were run by AI model instances, or do not record who wrote them; none
-is independent human validation.
+This was made with AI assistance at the author's direction.
 
 ## Citation
 

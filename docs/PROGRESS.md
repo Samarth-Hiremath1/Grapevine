@@ -804,3 +804,12 @@ Worktree `../grapevine-release-prep`, branch `release-prep/v0.3` off `main`
 - Next, Samarth's: review the PR; merge, tag and publish only with approval.
 
 **Spend:** $3.0655 cumulative. $0.00 this step.
+
+## 2026-12-19 — README disclosure shortened
+
+- Done: "How this was made" in the README cut to one sentence at Samarth's
+  request. The notes in the individual review documents are unchanged. PR #4 is
+  open; CI passed on `1cda3f2`.
+- Next, Samarth's: review PR #4; merge, tag and publish only with approval.
+
+**Spend:** $3.0655 cumulative. $0.00 this step.
